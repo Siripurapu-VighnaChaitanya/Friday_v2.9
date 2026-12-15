@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Friday AI Web v2.9 — Command Guide &amp; Tester</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #050a12;
+      --surface: rgba(255, 255, 255, 0.04);
+      --border: rgba(255, 255, 255, 0.08);
+      --blue: #4facfe;
+      --green: #43e97b;
+      --cyan: #00f2fe;
+      --teal: #38f9d7;
+      --purple: #a855f7;
+      --text: rgba(255, 255, 255, 0.92);
+      --muted: rgba(255, 255, 255, 0.5);
+      --tag-en: rgba(79, 172, 254, 0.15);
+      --tag-te: rgba(67, 233, 123, 0.15);
+      --tag-hi: rgba(56, 249, 215, 0.15);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--bg); color:var(--text); font-family:'Inter',sans-serif; min-height:100vh; line-height: 1.6; }
+
+    .hero { background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(79, 172, 254, 0.18),transparent); padding:52px 24px 40px; text-align:center; border-bottom:1px solid var(--border); }
+    .hero-badge { display:inline-flex; align-items:center; gap:8px; background:var(--tag-en); border:1px solid rgba(79, 172, 254, 0.3); border-radius:99px; padding:6px 16px; font-size:0.72rem; font-weight:600; letter-spacing:2px; color:var(--blue); text-transform:uppercase; margin-bottom:18px; font-family: 'Orbitron', sans-serif; }
+    .hero h1 { font-size:clamp(1.85rem,5vw,3.1rem); font-weight:700; letter-spacing:-1px; background:linear-gradient(135deg,var(--blue),var(--green)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:12px; font-family: 'Orbitron', sans-serif; }
+    .hero p { color:var(--muted); font-size:1rem; max-width:640px; margin:0 auto 24px; }
+    .hero-actions { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin-bottom:22px; }
+    .hero-btn { display:inline-flex; align-items:center; gap:8px; padding:10px 20px; border-radius:99px; font-size:0.84rem; font-weight:600; text-decoration:none; transition:all 0.2s; border:1px solid rgba(0, 242, 254, 0.35); background:rgba(0, 242, 254, 0.12); color:var(--cyan); cursor:pointer; }
+    .hero-btn:hover { background:var(--cyan); color:#050a12; transform:translateY(-1px); }
+
+    .lang-pills { display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+    .lang-pill { display:flex; align-items:center; gap:6px; padding:7px 18px; border-radius:99px; font-size:0.82rem; font-weight:500; border:1px solid; }
+    .lang-pill.en { background:var(--tag-en); border-color:rgba(79, 172, 254,0.3); color:var(--blue); }
+    .lang-pill.te { background:var(--tag-te); border-color:rgba(67, 233, 123,0.3); color:var(--green); }
+    .lang-pill.hi { background:var(--tag-hi); border-color:rgba(56, 249, 215,0.3); color:var(--teal); }
+
+    .search-wrap { max-width:520px; margin:0 auto; position:relative; }
+    .search-input { width:100%; background:rgba(255,255,255,0.05); border:1px solid rgba(79,172,254,0.3); color:var(--text); border-radius:99px; padding:11px 18px; font-size:0.9rem; outline:none; font-family:'Inter',sans-serif; }
+    .search-input:focus { border-color:var(--cyan); box-shadow:0 0 18px rgba(0, 242, 254, 0.15); }
+    .search-hint { font-size:0.75rem; color:var(--muted); margin-top:8px; }
+
+    nav { position:sticky; top:0; z-index:100; background:rgba(5, 10, 18, 0.9); backdrop-filter:blur(20px); border-bottom:1px solid var(--border); padding:0 24px; display:flex; gap:4px; overflow-x:auto; justify-content:safe center; }
+    nav a { display:inline-block; padding:14px 14px; color:var(--muted); text-decoration:none; font-size:0.8rem; font-weight:500; white-space:nowrap; border-bottom:2px solid transparent; transition:all 0.2s; }
+    nav a:hover { color:var(--text); border-color:var(--blue); }
+
+    .container { max-width:1100px; margin:0 auto; padding:36px 24px 80px; }
+    .section { margin-bottom:52px; }
+    .section.hidden-by-filter { display:none; }
+    .section-header { display:flex; align-items:center; gap:14px; margin-bottom:22px; padding-bottom:14px; border-bottom:1px solid var(--border); }
+    .section-icon { width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0; }
+    .section-icon.blue   { background:rgba(79, 172, 254, 0.12); }
+    .section-icon.green  { background:rgba(67, 233, 123, 0.12); }
+    .section-icon.teal   { background:rgba(56, 249, 215, 0.12); }
+    .section-icon.yellow { background:rgba(255, 220, 80, 0.12); }
+    .section-icon.red    { background:rgba(255, 100, 100, 0.12); }
+    .section-icon.purple { background:rgba(168, 100, 255, 0.12); }
+    .section-header h2 { font-size:1.25rem; font-weight:600; font-family: 'Orbitron', sans-serif; letter-spacing: 0.5px; }
+    .section-header p  { color:var(--muted); font-size:0.85rem; margin-top:2px; }
+
+    .commands-grid { display:flex; flex-direction:column; gap:18px; }
+    .cmd-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px 24px; transition:border-color 0.2s,transform 0.2s; }
+    .cmd-card:hover { border-color:rgba(79, 172, 254, 0.3); transform:translateY(-1px); }
+    .cmd-card.hidden-by-filter { display:none; }
+    .cmd-card-header { display:flex; align-items:center; gap:10px; margin-bottom:14px; justify-content: space-between; flex-wrap: wrap; }
+    .cmd-label { font-size:0.72rem; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; padding:3px 10px; border-radius:99px; font-family: 'Orbitron', sans-serif; }
+    .cmd-label.blue   { background:var(--tag-en); color:var(--blue); }
+    .cmd-label.green  { background:var(--tag-te); color:var(--green); }
+    .cmd-label.teal   { background:var(--tag-hi); color:var(--teal); }
+    .cmd-label.purple { background:rgba(168, 85, 247, 0.16); color:#c084fc; }
+    .cmd-desc { color:var(--muted); font-size:0.82rem; }
+    .cmd-rows { display:flex; flex-direction:column; gap:10px; }
+    .cmd-row  { display:grid; grid-template-columns:60px 1fr; gap:10px; align-items:start; }
+    .lang-tag { font-size:0.68rem; font-weight:700; letter-spacing:1px; text-transform:uppercase; padding:3px 8px; border-radius:6px; text-align:center; margin-top:3px; width:fit-content; }
+    .lang-tag.en { background:var(--tag-en); color:var(--blue); }
+    .lang-tag.te { background:var(--tag-te); color:var(--green); }
+    .lang-tag.hi { background:var(--tag-hi); color:var(--teal); }
+
+    .cmd-examples { display:flex; flex-wrap:wrap; gap:8px; }
+    .cmd-ex { display:inline-flex; align-items:center; gap:8px; background:rgba(255, 255, 255, 0.05); border:1px solid rgba(255, 255, 255, 0.1); border-radius:8px; padding:5px 10px; font-size:0.84rem; color:var(--text); font-family: monospace; cursor:pointer; transition:all 0.18s; }
+    .cmd-ex:hover { border-color:var(--cyan); background:rgba(0, 242, 254, 0.09); }
+    .cmd-ex em { color:var(--blue); font-style:normal; font-weight: bold; }
+    .cmd-send { font-size:0.7rem; background:rgba(67, 233, 123, 0.15); color:var(--green); border:1px solid rgba(67, 233, 123, 0.35); border-radius:5px; padding:1px 6px; cursor:pointer; font-family:'Inter',sans-serif; font-weight:600; }
+    .cmd-send:hover { background:var(--green); color:#050a12; }
+
+    .note { background:rgba(255, 220, 80, 0.07); border:1px solid rgba(255, 220, 80, 0.2); border-radius:10px; padding:12px 16px; font-size:0.82rem; color:rgba(255, 220, 80, 0.9); margin-top:12px; }
+    .note strong { color:rgb(255, 220, 80); }
+    .step-list { display:flex; flex-direction:column; gap:10px; }
+    .step { display:flex; gap:14px; align-items:flex-start; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px 18px; }
+    .step-num { min-width:28px; height:28px; background:linear-gradient(135deg,var(--blue),var(--cyan)); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.78rem; font-weight:700; color:#05080f; flex-shrink:0; }
+    .step-body h4 { font-size:0.92rem; font-weight:600; margin-bottom:4px; }
+    .step-body p  { font-size:0.82rem; color:var(--muted); }
+
+    .tbl { width:100%; border-collapse:collapse; font-size:0.86rem; background:var(--surface); border-radius:14px; overflow:hidden; }
+    .tbl th { text-align:left; padding:12px 16px; color:var(--muted); font-weight:500; border-bottom:1px solid var(--border); background: rgba(255, 255, 255, 0.02); }
+    .tbl td { padding:10px 16px; border-bottom:1px solid rgba(255, 255, 255, 0.04); }
+    .tbl tr:last-child td { border-bottom:none; }
+    .tbl .ok  { color:var(--green); text-align:center; font-weight:700; }
+    .tbl .no  { color:#fbbf24; text-align:center; font-size:0.78rem; }
+    .sub-label { color:var(--muted); font-size:0.82rem; margin-bottom:12px; margin-top:24px; letter-spacing:1px; text-transform:uppercase; font-weight:600; font-family: 'Orbitron', sans-serif; }
+
+    .toast-copy { position:fixed; bottom:24px; right:24px; background:rgba(15, 23, 42, 0.95); border:1px solid var(--cyan); color:var(--cyan); padding:10px 18px; border-radius:10px; font-size:0.84rem; font-weight:600; box-shadow:0 8px 25px rgba(0, 242, 254, 0.25); opacity:0; transform:translateY(10px); pointer-events:none; transition:all 0.22s; z-index:999; }
+    .toast-copy.show { opacity:1; transform:translateY(0); }
+
+    footer { text-align:center; padding:32px; border-top:1px solid var(--border); color:var(--muted); font-size:0.82rem; font-family: monospace; }
+    @media(max-width:600px){ .cmd-row{grid-template-columns:50px 1fr;} .hero{padding:36px 16px 30px;} }
+  </style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-badge">🌐 Friday Web v2.9 &middot; Built by Siripurapu Vighna Chaitanya</div>
+  <h1>Friday Web Command Guide</h1>
+  <p>Complete reference for everything Friday Web Edition supports across English, Telugu, and Hindi — click any command to copy it, or click <strong>Test</strong> to send it straight to your open Friday tab.</p>
+
+  <div class="hero-actions">
+    <a href="index.html" class="hero-btn">🚀 Open Friday 3D Web App</a>
+  </div>
+
+  <div class="lang-pills">
+    <span class="lang-pill en">🇬🇧 English</span>
+    <span class="lang-pill te">🇮🇳 Telugu (తెలుగు)</span>
+    <span class="lang-pill hi">🇮🇳 Hindi (हिंदी)</span>
+  </div>
+
+  <div class="search-wrap">
+    <input type="text" id="cmdSearch" class="search-input" placeholder="Filter commands (e.g. youtube, weather, code, telugu, close)..." />
+    <div class="search-hint">Tip: Click a command to copy it, or press <strong>Test</strong> to run it inside your live Friday tab.</div>
+  </div>
+</div>
+
+<nav>
+  <a href="#quickstart">Quick Start</a>
+  <a href="#recruiter">Project &amp; Chaitanya</a>
+  <a href="#websites">Open &amp; Close Sites</a>
+  <a href="#internet">Weather, News &amp; Maps</a>
+  <a href="#code">Code &amp; PDF</a>
+  <a href="#identity">Identity, Time &amp; Chat</a>
+  <a href="#matrix">Web vs Desktop</a>
+</nav>
+
+<div class="container">
+
+<!-- QUICK START -->
+<div class="section" id="quickstart">
+  <div class="section-header">
+    <div class="section-icon blue">🚀</div>
+    <div><h2>Web Quick Start &amp; Controls</h2><p>Zero installation — works in Chrome, Edge, and mobile browsers</p></div>
+  </div>
+  <div class="step-list">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <h4>Select Language (EN / TE / HI)</h4>
+        <p>Use the top bar switcher to set voice recognition, Groq LLM response language, and TTS voice between English, Telugu, and Hindi.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <h4>Speak or Type Your Query</h4>
+        <p>Tap the glowing cyan microphone button (Chrome/Edge) or type into the input bar and press Enter. You can also use one-click quick chips.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <h4>Real-Time 3D Lip-Sync &amp; Interrupt</h4>
+        <p>Friday's Three.js face animates its jaw directly from live MP3 speech amplitude. Tap the red <strong>Stop</strong> button anytime to halt speech.</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">4</div>
+      <div class="step-body">
+        <h4>Mobile Portrait &amp; Landscape HUD</h4>
+        <p>Rotate your phone to landscape for the full Desktop Cockpit HUD, or tap <strong>Continue in Portrait</strong> and use the slide-out drawer.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECRUITER / PROJECT & CHAITANYA -->
+<div class="section" id="recruiter">
+  <div class="section-header">
+    <div class="section-icon purple">🧠</div>
+    <div><h2>Project Architecture &amp; Chaitanya Profile Q&amp;A</h2><p>Designed for recruiters and technical visitors — ask anything naturally</p></div>
+  </div>
+  <div class="commands-grid">
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label purple">Ask About Friday v2.9</span><span class="cmd-desc">Confident, medium-level technical explanations of how this system works</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">Explain how Friday v2.9 works</span>
+          <span class="cmd-ex">How does the 3D lip sync work?</span>
+          <span class="cmd-ex">What tech stack powers Friday?</span>
+          <span class="cmd-ex">How is Friday Web different from Desktop?</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
+          <span class="cmd-ex">ఫ్రైడే ప్రాజెక్ట్ ఎలా పనిచేస్తుంది?</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
+          <span class="cmd-ex">फ्राइडे प्रोजेक्ट कैसे काम करता है?</span>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label blue">Ask About Chaitanya (Portfolio Mode)</span><span class="cmd-desc">Powered by verified details from Siripurapu Vighna Chaitanya's portfolio</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">Tell me about Chaitanya and his skills</span>
+          <span class="cmd-ex">What projects has Chaitanya built?</span>
+          <span class="cmd-ex">Tell me about Chaitanya's IEEE paper and internship</span>
+          <span class="cmd-ex">Why should we hire Chaitanya?</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
+          <span class="cmd-ex">చైతన్య స్కిల్స్ మరియు ప్రాజెక్టులు చెప్పు</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
+          <span class="cmd-ex">चैतन्य के स्किल्स और प्रोजेक्ट्स बताओ</span>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WEBSITES -->
+<div class="section" id="websites">
+  <div class="section-header">
+    <div class="section-icon teal">🌐</div>
+    <div><h2>Open &amp; Close Websites + Google Search</h2><p>Launch any site in a new tab, search Google, or safely close Friday-opened tabs</p></div>
+  </div>
+
+  <p class="sub-label">🔗 Built-in URL Shortcuts</p>
+  <div style="overflow-x:auto;margin-bottom:20px;">
+    <table class="tbl">
+      <thead><tr><th>Keyword Name</th><th>Opens URL</th><th>Quick Test</th></tr></thead>
+      <tbody>
+        <tr><td><code>portfolio</code> / <code>chaitanya's portfolio</code></td><td>https://chaitanya-portfolio-flame-chi.vercel.app/</td><td><span class="cmd-ex">open chaitanya's portfolio</span></td></tr>
+        <tr><td><code>chaitanya github</code></td><td>https://github.com/Siripurapu-VighnaChaitanya</td><td><span class="cmd-ex">open chaitanya github</span></td></tr>
+        <tr><td><code>chaitanya linkedin</code></td><td>https://www.linkedin.com/in/vighna-chaitanya-siripurapu-64963a338/</td><td><span class="cmd-ex">open chaitanya linkedin</span></td></tr>
+        <tr><td><code>youtube</code></td><td>https://www.youtube.com</td><td><span class="cmd-ex">open youtube</span></td></tr>
+        <tr><td><code>google</code></td><td>https://www.google.com</td><td><span class="cmd-ex">open google</span></td></tr>
+        <tr><td><code>github</code></td><td>https://github.com</td><td><span class="cmd-ex">open github</span></td></tr>
+        <tr><td><code>gmail</code></td><td>https://mail.google.com</td><td><span class="cmd-ex">open gmail</span></td></tr>
+        <tr><td><code>linkedin</code></td><td>https://www.linkedin.com</td><td><span class="cmd-ex">open linkedin</span></td></tr>
+        <tr><td><code>chatgpt</code> / <code>openai</code></td><td>https://chat.openai.com</td><td><span class="cmd-ex">open chatgpt</span></td></tr>
+        <tr><td><code>whatsapp</code></td><td>https://web.whatsapp.com</td><td><span class="cmd-ex">open whatsapp</span></td></tr>
+        <tr><td><code>leetcode</code> / <code>hackerrank</code> / <code>geeksforgeeks</code></td><td>Coding practice platforms</td><td><span class="cmd-ex">open leetcode</span></td></tr>
+        <tr><td><code>vercel</code> / <code>render</code> / <code>stackoverflow</code></td><td>Developer &amp; cloud platforms</td><td><span class="cmd-ex">open stackoverflow</span></td></tr>
+        <tr><td><code>spotify</code> / <code>netflix</code> / <code>wikipedia</code> / <code>amazon</code></td><td>Media &amp; reference sites</td><td><span class="cmd-ex">open wikipedia</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="commands-grid">
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label blue">Open Any Website</span><span class="cmd-desc">Zero-token instant launch + popup-blocker fallback toast</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">open <em>youtube</em></span>
+          <span class="cmd-ex">open <em>chaitanya's portfolio</em></span>
+          <span class="cmd-ex">open <em>wikipedia.org</em></span>
+          <span class="cmd-ex">visit <em>github.com</em></span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
+          <span class="cmd-ex">ఓపెన్ <em>యూట్యూబ్</em></span>
+          <span class="cmd-ex">ఓపెన్ <em>గూగుల్</em></span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
+          <span class="cmd-ex"><em>यूट्यूब</em> खोलो</span>
+          <span class="cmd-ex"><em>गूगल</em> खोलो</span>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label green">Safe Close Website Tab</span><span class="cmd-desc">Closes tabs opened by Friday in this session (never closes Friday itself)</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">close <em>youtube</em></span>
+          <span class="cmd-ex">close <em>portfolio</em></span>
+          <span class="cmd-ex">close last tab</span>
+          <span class="cmd-ex">close all tabs</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
+          <span class="cmd-ex">క్లోజ్ <em>యూట్యూబ్</em></span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
+          <span class="cmd-ex"><em>यूट्यूब</em> बंद करो</span>
+        </div></div>
+      </div>
+      <div class="note"><strong>Browser Security Note:</strong> Browsers only allow web scripts to close tabs opened during the current Friday session. Manually opened tabs remain protected and are never touched.</div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label teal">Google Web Search</span><span class="cmd-desc">Opens Google search results directly in a new tab</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">search for <em>FastAPI websockets</em></span>
+          <span class="cmd-ex">google <em>latest AI breakthroughs</em></span>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INTERNET TOOLS -->
+<div class="section" id="internet">
+  <div class="section-header">
+    <div class="section-icon teal">🌍</div>
+    <div><h2>Live Cloud Tools</h2><p>Real-time Weather, News, Currency Exchange, and Geocoded Maps</p></div>
+  </div>
+  <div class="commands-grid">
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label blue">Live Weather</span><span class="cmd-desc">WeatherAPI.com live temperature, conditions &amp; humidity</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">Weather in <em>Hyderabad</em></span>
+          <span class="cmd-ex">What's the weather in <em>London</em>?</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
+          <span class="cmd-ex"><em>హైదరాబాద్</em> లో వాతావరణం ఎలా ఉంది?</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
+          <span class="cmd-ex"><em>दिल्ली</em> में मौसम कैसा है?</span>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label green">Top News Headlines</span><span class="cmd-desc">Top 3 live headlines from NewsAPI</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">technology news</span>
+          <span class="cmd-ex">sports news</span>
+          <span class="cmd-ex">business news</span>
+          <span class="cmd-ex">science news</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">టెక్నాలజీ వార్తలు చెప్పు</span></div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">टेक्नोलॉजी न्यूज़ सुनाओ</span></div></div>
+      </div>
+      <div class="note">Categories: <strong>business &middot; entertainment &middot; general &middot; health &middot; science &middot; sports &middot; technology</strong></div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label teal">Maps &amp; Location Lookup</span><span class="cmd-desc">Nominatim geocoding + clean clickable Google Maps action card</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">Find <em>Charminar</em> on map</span>
+          <span class="cmd-ex">Show <em>Eiffel Tower</em> on map</span>
+          <span class="cmd-ex">Locate <em>Guntur</em> on Google Maps</span>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label blue">Currency Conversion</span><span class="cmd-desc">Supports USD, INR, EUR, GBP, JPY, AUD, CAD, AED, SGD, CHF, CNY, SAR, KRW</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">Convert <em>50 USD to INR</em></span>
+          <span class="cmd-ex">How much is <em>100 EUR in rupees</em>?</span>
+          <span class="cmd-ex">Convert <em>200 AED to INR</em></span>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CODE -->
+<div class="section" id="code">
+  <div class="section-header">
+    <div class="section-icon yellow">💻</div>
+    <div><h2>Code Generator + Live Viewer &amp; PDF</h2><p>Generates syntax-formatted PDFs and an inline scrollable/copyable code modal</p></div>
+  </div>
+  <div class="commands-grid">
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label blue">Generate Code &amp; PDF</span><span class="cmd-desc">Supports Python, JavaScript, Java, C++, C, HTML, PHP</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">Write <em>Python</em> code for binary search</span>
+          <span class="cmd-ex">Generate <em>Java</em> code for palindrome</span>
+          <span class="cmd-ex">Create a <em>HTML</em> login form</span>
+          <span class="cmd-ex">Write <em>JavaScript</em> debounce function</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
+          <span class="cmd-ex">ఫిబొనాచీ సిరీస్ కోసం <em>పైథాన్</em> కోడ్ రాయండి</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
+          <span class="cmd-ex">बायनरी सर्च के लिए <em>पायथन</em> कोड लिखो</span>
+        </div></div>
+      </div>
+      <div class="note">After generation, Friday automatically starts downloading <code>FridayCode_[lang]_[timestamp].pdf</code> and shows a <strong>View Code</strong> button to inspect or copy the source code on screen.</div>
+    </div>
+  </div>
+</div>
+
+<!-- IDENTITY, TIME & CHAT -->
+<div class="section" id="identity">
+  <div class="section-header">
+    <div class="section-icon green">👤</div>
+    <div><h2>Identity, Time, Date &amp; General AI</h2><p>Instant zero-token utilities plus Groq 120B conversational AI</p></div>
+  </div>
+  <div class="commands-grid">
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label blue">Identity &amp; Creator</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">who are you</span><span class="cmd-ex">who created you</span><span class="cmd-ex">what can you do</span></div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">నువ్వు ఎవరు</span><span class="cmd-ex">నిన్ను ఎవరు సృష్టించారు</span></div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">तुम कौन हो</span><span class="cmd-ex">तुम्हें किसने बनाया</span></div></div>
+      </div>
+    </div>
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label green">Time &amp; Date (Zero-Token)</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">what time is it</span><span class="cmd-ex">what is today's date</span></div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">సమయం ఎంత అయింది</span><span class="cmd-ex">ఈ రోజు తేదీ</span></div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">अभी समय क्या हुआ है</span><span class="cmd-ex">आज की तारीख</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WEB VS DESKTOP MATRIX -->
+<div class="section" id="matrix">
+  <div class="section-header">
+    <div class="section-icon red">⚡</div>
+    <div><h2>Web Cloud vs. Windows Desktop Capabilities</h2><p>What runs directly in the browser vs. Windows hardware automation</p></div>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="tbl">
+      <thead><tr>
+        <th>Feature</th>
+        <th style="text-align:center">Web Version (Vercel + Render)</th>
+        <th style="text-align:center">Desktop Edition (Windows)</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>3D Holographic Face + Lip-Sync + 2D Orb</td><td class="ok">✓ Web Audio Analyser</td><td class="ok">✓ WebSocket Procedural</td></tr>
+        <tr><td>Trilingual Voice &amp; AI (EN / TE / HI)</td><td class="ok">✓ Web Speech + Edge/gTTS</td><td class="ok">✓ SR + Edge/gTTS</td></tr>
+        <tr><td>Project &amp; Chaitanya Portfolio Q&amp;A</td><td class="ok">✓ Built-In</td><td class="ok">✓ Groq LLM</td></tr>
+        <tr><td>Open Websites &amp; Google Search</td><td class="ok">✓ New Tab + Toast</td><td class="ok">✓ Chrome Launch</td></tr>
+        <tr><td>Close Website Tabs</td><td class="ok">✓ Friday-Opened Tabs</td><td class="ok">✓ Any Chrome Tab</td></tr>
+        <tr><td>Code Generation + PDF Download</td><td class="ok">✓ In-Browser + Modal Viewer</td><td class="ok">✓ Desktop PDF</td></tr>
+        <tr><td>Weather, News, Currency, Maps</td><td class="ok">✓ Live Cloud APIs</td><td class="ok">✓ Live Cloud APIs</td></tr>
+        <tr><td>Volume, WiFi, Bluetooth, Alarms, Apps, WhatsApp, Screen Vision</td><td class="no">Polite Web Notice</td><td class="ok">✓ Full OS Automation</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<div id="copyToast" class="toast-copy">Copied to clipboard!</div>
+
+<footer>Friday Web v2.9 &middot; Built by Siripurapu Vighna Chaitanya &middot; Powered by FastAPI, Three.js &amp; Groq Cloud &middot; &copy; 2026</footer>
+
+<script>
+  const cmdChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('friday_cmd_channel') : null;
+  const copyToast = document.getElementById('copyToast');
+  let toastTimer = null;
+
+  function showToast(msg) {
+    copyToast.textContent = msg;
+    copyToast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => copyToast.classList.remove('show'), 1800);
+  }
+
+  // Add Test button and click-to-copy to every command pill
+  document.querySelectorAll('.cmd-ex').forEach((el) => {
+    const rawText = el.textContent.trim();
+
+    const testBtn = document.createElement('button');
+    testBtn.type = 'button';
+    testBtn.className = 'cmd-send';
+    testBtn.textContent = 'Test ▶';
+    testBtn.title = 'Send command to your open Friday tab';
+    testBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (cmdChannel) {
+        cmdChannel.postMessage({ type: 'run_command', text: rawText });
+      }
+      navigator.clipboard?.writeText(rawText).catch(() => {});
+      showToast(`Sent "${rawText}" to Friday (and copied)!`);
+    });
+    el.appendChild(testBtn);
+
+    el.addEventListener('click', () => {
+      navigator.clipboard?.writeText(rawText).catch(() => {});
+      showToast(`Copied: "${rawText}"`);
+    });
+  });
+
+  // Live filter search
+  const searchInput = document.getElementById('cmdSearch');
+  searchInput.addEventListener('input', () => {
+    const q = searchInput.value.toLowerCase().trim();
+    document.querySelectorAll('.section').forEach((sec) => {
+      const cards = sec.querySelectorAll('.cmd-card');
+      if (!cards.length) {
+        sec.classList.toggle('hidden-by-filter', q !== '' && !sec.textContent.toLowerCase().includes(q));
+        return;
+      }
+      let anyVisible = false;
+      cards.forEach((card) => {
+        const match = q === '' || card.textContent.toLowerCase().includes(q);
+        card.classList.toggle('hidden-by-filter', !match);
+        if (match) anyVisible = true;
+      });
+      sec.classList.toggle('hidden-by-filter', !anyVisible);
+    });
+  });
+</script>
+</body>
+</html>

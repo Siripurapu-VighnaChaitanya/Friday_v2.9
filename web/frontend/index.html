@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Friday AI — 3D Voice Assistant Web Experience</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <link rel="stylesheet" href="style.css?v=2.9.2">
+  
+  <!-- Three.js CDN Setup -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- Loading Screen -->
+  <div id="loading-overlay" class="overlay">
+    <div class="loader-content">
+      <div class="spinner"></div>
+      <h2>Initializing Friday AI Engine...</h2>
+      <p id="loading-status">Loading 3D asset facecap.bin (0%)</p>
+      <div class="progress-bar-container">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Device Orientation Prompt Overlay -->
+  <div id="orientation-overlay" class="orientation-overlay hidden">
+    <div class="orientation-card">
+      <div class="rotate-animation-container">
+        <div class="rotate-orbit-ring">
+          <i class="fa-solid fa-arrows-rotate orbit-icon"></i>
+        </div>
+        <div class="rotate-phone-graphic">
+          <div class="phone-screen-mock">
+            <span class="phone-speaker-dot"></span>
+            <div class="phone-screen-inner">
+              <span class="mini-hud-bar"></span>
+              <span class="mini-hud-dot"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <h2 class="orientation-title">ROTATE FOR DESKTOP MODE</h2>
+      <p class="orientation-desc">
+        Turn on <strong>Auto-Rotate</strong> and tilt your phone sideways to unlock the <strong>Full 3D Cockpit HUD</strong> just like on desktop.
+      </p>
+      <div class="orientation-tip">
+        <i class="fa-solid fa-arrows-spin"></i>
+        <span>Enable <strong>Auto-Rotate</strong> in your device settings to turn</span>
+      </div>
+      <button id="btn-dismiss-orientation" class="btn-dismiss-orientation">
+        Continue in Portrait &rarr;
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Viewport -->
+  <main class="app-container">
+    
+    <!-- 3D Canvas -->
+    <div id="canvas-container">
+      <canvas id="avatar-canvas"></canvas>
+      
+      <!-- TOP BAR -->
+      <header id="top-bar">
+        <div id="friday-brand">
+          <img id="friday-logo" src="assets/friday_logo.png" alt="Friday AI" />
+          <span id="friday-name">F.R.I.D.A.Y.</span>
+          <span id="version-badge">v2.9</span>
+        </div>
+
+        <!-- Language Switcher -->
+        <div class="lang-selector">
+          <button class="lang-btn active" data-lang="en">
+            <span>🇬🇧</span> <span class="lang-full">English</span><span class="lang-short">EN</span>
+          </button>
+          <button class="lang-btn" data-lang="te">
+            <span>🇮🇳</span> <span class="lang-full">తెలుగు</span><span class="lang-short">TE</span>
+          </button>
+          <button class="lang-btn" data-lang="hi">
+            <span>🇮🇳</span> <span class="lang-full">हिंदी</span><span class="lang-short">HI</span>
+          </button>
+        </div>
+
+        <!-- Status & Actions -->
+        <div class="top-actions">
+          <div id="backend-status" class="status-pill offline" title="Backend Status">
+            <span class="status-dot"></span>
+            <span class="status-text">CONNECTING</span>
+          </div>
+          <a id="docs-link-btn" href="friday_commands.html" target="_blank" rel="noopener noreferrer" title="Open Full Command Guide Page">
+            <i class="fa-solid fa-book-open"></i>
+            <span class="btn-text-full">GUIDE</span>
+          </a>
+          <button id="guide-btn" title="Quick Command Summary">
+            <i class="fa-solid fa-terminal"></i>
+            <span class="btn-text-full">COMMANDS</span>
+          </button>
+          <!-- Mobile Drawer Toggle -->
+          <button id="btn-mobile-hud" class="mobile-only-btn" title="Toggle Terminal & Expressions">
+            <i class="fa-solid fa-bars-staggered"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- 2D Particle Widget Canvas Overlay (Top Right) -->
+      <div id="particle-widget-container">
+        <canvas id="particleCanvas"></canvas>
+      </div>
+
+      <!-- Spoken Subtitle Overlay -->
+      <div id="speech-overlay" class="speech-overlay hidden">
+        <span class="speaker-tag">FRIDAY</span>
+        <p id="speech-text"></p>
+      </div>
+
+      <!-- PDF & Code Toast -->
+      <div id="pdf-toast" class="pdf-toast hidden">
+        <div class="pdf-toast-icon"><i class="fa-solid fa-file-pdf"></i></div>
+        <div class="pdf-toast-content">
+          <h4 id="pdf-toast-title">Code PDF Ready</h4>
+          <p id="pdf-toast-desc">Your syntax-formatted sheet is ready.</p>
+          <div class="toast-actions-row">
+            <a id="pdf-download-link" class="btn-download" download="FridayCode.pdf">
+              <i class="fa-solid fa-download"></i> Download PDF
+            </a>
+            <button id="btn-view-code" class="btn-secondary-action" type="button">
+              <i class="fa-solid fa-code"></i> View Code
+            </button>
+          </div>
+        </div>
+        <button id="pdf-close-btn" class="toast-close" title="Close">&times;</button>
+      </div>
+
+      <!-- Browser Action Toast (Open Website / Google Maps / Search) -->
+      <div id="action-toast" class="action-toast hidden">
+        <div class="action-toast-icon"><i class="fa-solid fa-arrow-up-right-from-square"></i></div>
+        <div class="action-toast-content">
+          <h4 id="action-toast-title">Link Ready</h4>
+          <p id="action-toast-desc">Click below to open in a new tab.</p>
+          <a id="action-link" class="btn-download" href="#" target="_blank" rel="noopener noreferrer">
+            <i class="fa-solid fa-globe"></i> <span id="action-link-text">Open Link</span>
+          </a>
+        </div>
+        <button id="action-close-btn" class="toast-close" title="Close">&times;</button>
+      </div>
+
+      <!-- Bottom Quick-Prompt Chips + Interaction Bar -->
+      <div id="bottom-dock">
+        <div id="quick-prompts" class="quick-prompts" aria-label="Quick demo prompts">
+          <button type="button" class="quick-chip" data-query="Explain how Friday v2.9 works">
+            <i class="fa-solid fa-microchip"></i> About Friday
+          </button>
+          <button type="button" class="quick-chip" data-query="Tell me about Chaitanya and his skills">
+            <i class="fa-solid fa-user-astronaut"></i> About Chaitanya
+          </button>
+          <button type="button" class="quick-chip" data-query="Open Chaitanya's portfolio">
+            <i class="fa-solid fa-briefcase"></i> Portfolio
+          </button>
+          <button type="button" class="quick-chip" data-query="Open YouTube">
+            <i class="fa-brands fa-youtube"></i> Open YouTube
+          </button>
+          <button type="button" class="quick-chip" data-query="Weather in Hyderabad">
+            <i class="fa-solid fa-cloud-sun"></i> Weather
+          </button>
+          <button type="button" class="quick-chip" data-query="Write Python code for binary search">
+            <i class="fa-solid fa-code"></i> Code PDF
+          </button>
+        </div>
+
+        <div id="interaction-bar">
+          <!-- Big Voice Mic Button -->
+          <button id="btn-mic" class="mic-button" title="Click or Tap to Speak">
+            <i class="fa-solid fa-microphone"></i>
+            <span class="pulse-ring"></span>
+          </button>
+
+          <!-- Interrupt Speech Button (visible while Friday speaks) -->
+          <button id="btn-stop-speech" class="stop-speech-btn hidden" title="Stop Speaking">
+            <i class="fa-solid fa-stop"></i>
+          </button>
+
+          <!-- Text Input Fallback -->
+          <div class="input-wrapper">
+            <input type="text" id="query-input" placeholder="Ask about Friday, Chaitanya, open sites, or tap mic..." autocomplete="off" />
+            <button id="btn-send" title="Send Query">
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Backdrop for mobile drawer -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <!-- Right HUD Sidebar / Mobile Drawer -->
+    <aside id="app-sidebar" class="sidebar right-sidebar">
+      <div class="mobile-drawer-handle">
+        <span class="handle-bar"></span>
+        <button id="sidebar-close-btn" class="mobile-close-btn">&times;</button>
+      </div>
+
+      <!-- Emotion Presets -->
+      <div class="section-card">
+        <div class="card-header">
+          <i class="fa-solid fa-masks-theater"></i>
+          <h3>Avatar Expressions</h3>
+        </div>
+        <div class="emotions-grid">
+          <button class="btn-emotion active" data-emotion="neutral">Neutral</button>
+          <button class="btn-emotion" data-emotion="happy">Happy</button>
+          <button class="btn-emotion" data-emotion="sad">Sad</button>
+          <button class="btn-emotion" data-emotion="surprised">Surprised</button>
+          <button class="btn-emotion" data-emotion="angry">Angry</button>
+          <button class="btn-emotion" data-emotion="thinking">Thinking</button>
+        </div>
+      </div>
+
+      <!-- Session Log Terminal -->
+      <div class="section-card session-log-card">
+        <div class="session-log-header">
+          <div class="log-title-row">
+            <span class="log-live-dot"></span>
+            <h3>SESSION TERMINAL</h3>
+          </div>
+          <button id="btn-clear-log" title="Clear log"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+        <div id="session-log" class="terminal-body">
+          <div class="log-entry system-entry">
+            <span class="log-prefix">&gt;</span> SYSTEM INITIALIZED. CONNECTED TO FRIDAY CLOUD ENGINE.
+          </div>
+          <div class="log-entry system-entry">
+            <span class="log-prefix">&gt;</span> AWAITING VOICE OR TEXT INTERACTION...
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Commands Guide Modal -->
+  <div id="guide-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Friday AI — Web Capabilities &amp; Commands</h2>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <a href="friday_commands.html" target="_blank" rel="noopener noreferrer" class="btn-secondary-action" style="text-decoration:none;">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> Full Guide
+          </a>
+          <button id="btn-close-modal" class="modal-close">&times;</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="guide-grid">
+          <div class="guide-item">
+            <h4><i class="fa-solid fa-microchip"></i> Project &amp; Creator Q&amp;A</h4>
+            <p>"How does Friday work?", "Tell me about Chaitanya's skills &amp; projects"</p>
+          </div>
+          <div class="guide-item">
+            <h4><i class="fa-solid fa-arrow-up-right-from-square"></i> Open &amp; Close Websites</h4>
+            <p>"Open YouTube", "Open Chaitanya's portfolio", "Close YouTube", "Close all tabs"</p>
+          </div>
+          <div class="guide-item">
+            <h4><i class="fa-solid fa-code"></i> Code Viewer &amp; PDF</h4>
+            <p>"Write Python code for binary search", "Fibonacci in Java"</p>
+          </div>
+          <div class="guide-item">
+            <h4><i class="fa-solid fa-cloud-sun"></i> Live Weather &amp; News</h4>
+            <p>"Weather in Hyderabad", "Technology news", "Sports headlines"</p>
+          </div>
+          <div class="guide-item">
+            <h4><i class="fa-solid fa-coins"></i> Currency &amp; Search</h4>
+            <p>"Convert 100 USD to INR", "Google FastAPI documentation"</p>
+          </div>
+          <div class="guide-item">
+            <h4><i class="fa-solid fa-map-location-dot"></i> Maps &amp; Trilingual Voice</h4>
+            <p>"Find Charminar on map" &middot; Switch EN / TE / HI anytime</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Code Preview Modal -->
+  <div id="code-modal" class="modal-overlay">
+    <div class="modal-card code-modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="code-modal-title">Generated Code</h2>
+          <span id="code-modal-lang" class="code-lang-badge">PYTHON</span>
+        </div>
+        <button id="btn-close-code-modal" class="modal-close">&times;</button>
+      </div>
+      <div class="code-preview-toolbar">
+        <span id="code-modal-task" class="code-task-label"></span>
+        <div class="code-toolbar-btns">
+          <button id="btn-copy-code" class="btn-secondary-action" type="button">
+            <i class="fa-regular fa-copy"></i> Copy
+          </button>
+          <a id="btn-modal-download-pdf" class="btn-download" download="FridayCode.pdf">
+            <i class="fa-solid fa-download"></i> PDF
+          </a>
+        </div>
+      </div>
+      <pre class="code-preview-pre"><code id="code-preview-content"></code></pre>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script src="assets/facecap_data.js"></script>
+  <script src="particle_engine.js"></script>
+  <script type="module" src="app.js?v=2.9.5"></script>
+</body>
+</html>

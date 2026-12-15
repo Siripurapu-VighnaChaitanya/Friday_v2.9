@@ -3,6 +3,7 @@ venv/
 backend/venv/
 .env
 backend/.env
+web/backend/.env
 
 # Python Bytecode & Cache
 __pycache__/
@@ -13,6 +14,7 @@ __pycache__/
 # Firebase credentials & Secrets
 *.json
 !assets/*.json
+!web/frontend/vercel.json
 backend/friday-4069f-firebase-adminsdk-fbsvc-2df7994540.json
 
 # Local database & temp audio
