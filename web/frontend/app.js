@@ -842,7 +842,7 @@ function resolveBackendWsUrl() {
 
   const host = isLocal
     ? 'localhost:8000'
-    : (window.FRIDAY_BACKEND_HOST || 'friday-ai-backend.onrender.com');
+    : (window.FRIDAY_BACKEND_HOST || 'friday-v2-9.onrender.com');
 
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   return `${protocol}//${host}/ws`;
