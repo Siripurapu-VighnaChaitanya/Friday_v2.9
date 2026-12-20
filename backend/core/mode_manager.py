@@ -141,12 +141,21 @@ def handle_query(query, lang):
     elif "[REMINDER]" in clean_answer:
         final_output = "The reminder feature has been disabled."
 
+    elif "[WHATSAPP_DRAFT]" in clean_answer:
+        name = clean_answer.split("[WHATSAPP_DRAFT]", 1)[1].strip()
+        from core.offline_engine import start_whatsapp_dictation
+        final_output = start_whatsapp_dictation(name, lang)
+
     elif "[WHATSAPP_CHAT]" in clean_answer:
         # Extract everything after the tag on the SAME line
         tools_data = clean_answer.split("[WHATSAPP_CHAT]", 1)[1].strip()
         parts = tools_data.split("|")
-        if len(parts) >= 2:
+        if len(parts) >= 2 and parts[1].strip():
             final_output = send_whatsapp_message(parts[0].strip(), parts[1].strip())
+        elif parts and parts[0].strip():
+            # No message body supplied yet -> enter listen-until-'send' dictation mode
+            from core.offline_engine import start_whatsapp_dictation
+            final_output = start_whatsapp_dictation(parts[0].strip(), lang)
         else:
             final_output = "I need both a contact name and a message to send a WhatsApp."
             
@@ -187,8 +196,8 @@ def handle_query(query, lang):
     # 5️⃣ TRANSLATE TOOL TEXT IF NEEDED 
     # If final_output matches english_answer, it means no tool intercepted it and it is pure Groq Native speech. 
     # Do NOT translate it (because Groq already perfectly translated it!).
-    # If it does NOT match, it means a local Python tool sent back English text (e.g. "The weather is..."), so we MUST translate it.
-    if lang in ("te", "hi") and final_output != english_answer:
+    # Also do NOT re-translate dictation prompts which are already localized by start_whatsapp_dictation().
+    if lang in ("te", "hi") and final_output != english_answer and "[WHATSAPP_DRAFT]" not in clean_answer:
         final_answer = from_english(final_output, lang)
     else:
         final_answer = final_output

@@ -123,6 +123,7 @@ def main_loop():
             from core import offline_engine
             offline_engine.PENDING_CONFIRM = None
             offline_engine.PENDING_CODE_DATA = None
+            offline_engine.PENDING_WHATSAPP_MSG = None
             
             ack = {
                 "en": "Got it, sir. I'm listening again.",
@@ -137,6 +138,7 @@ def main_loop():
             from core import offline_engine
             offline_engine.PENDING_CONFIRM = None
             offline_engine.PENDING_CODE_DATA = None
+            offline_engine.PENDING_WHATSAPP_MSG = None
             update_ui_state("idle")
             continue
 
@@ -145,6 +147,7 @@ def main_loop():
             from core import offline_engine
             offline_engine.PENDING_CONFIRM = None
             offline_engine.PENDING_CODE_DATA = None
+            offline_engine.PENDING_WHATSAPP_MSG = None
             
             sleep_msg = {
                 "en": "Going back to sleep, sir. Say hello friday to wake me up.",
