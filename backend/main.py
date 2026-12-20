@@ -12,8 +12,9 @@ import webview
 import threading
 
 # ------------------ STATE ------------------
-ACTIVE = False
-LANGUAGE = None
+# TEST MODE (fix-alarm-ampm branch only): bypass wake word, passcode, and language selection
+ACTIVE = True
+LANGUAGE = "en"
 
 # ------------------ BOOT ------------------
 # Start the UI server immediately so the frontend can connect
@@ -30,7 +31,7 @@ def main_loop():
     # Give the 3D model an extra second to render smoothly before speaking
     time.sleep(1.5)
 
-    speak("Friday is running. Say hello friday to wake me up.")
+    speak("Friday test mode ready. You can speak now, sir.", LANGUAGE)
     wait_for_speech()
 
     while True:
