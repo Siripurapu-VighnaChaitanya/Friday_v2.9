@@ -38,11 +38,16 @@ VOICE_CALL_LABELS = (
     "audio call",
     "start voice call",
     "start audio call",
-    "call",
+    "video and voice call",
 )
 VIDEO_CALL_LABELS = (
     "video call",
     "start video call",
+)
+COMBINED_CALL_LABELS = (
+    "call",
+    "calls menu",
+    "start a call",
 )
 SEND_BUTTON_LABELS = (
     "send",
@@ -218,16 +223,19 @@ def add_contact_to_db(name: str, phone: str) -> str:
 
 
 # ================== SAFE WINDOW FOCUS HELPERS ==================
-def find_whatsapp_windows() -> list[tuple[int, str]]:
-    """Returns list of visible top-level (hwnd, title) windows belonging to WhatsApp."""
+def find_whatsapp_windows(include_hidden_main: bool = False) -> list[tuple[int, str]]:
+    """Returns list of top-level (hwnd, title) windows belonging to WhatsApp."""
     hits: list[tuple[int, str]] = []
     if HAS_WIN32:
         def _cb(hwnd, _):
             try:
+                title = win32gui.GetWindowText(hwnd) or ""
+                if not title or "whatsapp" not in title.lower():
+                    return
                 if win32gui.IsWindowVisible(hwnd):
-                    title = win32gui.GetWindowText(hwnd) or ""
-                    if "whatsapp" in title.lower():
-                        hits.append((hwnd, title))
+                    hits.append((hwnd, title))
+                elif include_hidden_main and (win32gui.GetClassName(hwnd) or "") == "WinUIDesktopWin32WindowClass":
+                    hits.append((hwnd, title))
             except Exception:
                 pass
         try:
@@ -255,16 +263,18 @@ def _is_whatsapp_foreground() -> bool:
 
 
 def _bring_to_front(hwnd: int) -> bool:
-    """Safely brings a WhatsApp window to the foreground WITHOUT blind mouse clicks."""
+    """Safely brings a WhatsApp window (even hidden in tray) to foreground WITHOUT blind mouse clicks."""
     try:
         if HAS_WIN32:
+            if not win32gui.IsWindowVisible(hwnd):
+                win32gui.ShowWindow(hwnd, win32con.SW_SHOW)
+                time.sleep(0.25)
             if win32gui.IsIconic(hwnd):
                 win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
                 time.sleep(0.35)
             try:
                 win32gui.SetForegroundWindow(hwnd)
             except Exception:
-                # AttachThreadInput workaround when Windows blocks SetForegroundWindow
                 fg_hwnd = win32gui.GetForegroundWindow()
                 cur_tid = ctypes.windll.kernel32.GetCurrentThreadId()
                 fg_tid = win32process.GetWindowThreadProcessId(fg_hwnd)[0]
@@ -293,10 +303,11 @@ def _bring_to_front(hwnd: int) -> bool:
 
 
 def _wait_for_whatsapp_window(timeout: float = 9.0) -> list[tuple[int, str]]:
-    """Polls until a visible WhatsApp window appears (safer and faster than blind long sleeps)."""
+    """Polls until a visible WhatsApp window appears (falls back to tray-hidden WinUI3 main window)."""
     deadline = time.time() + timeout
+    start = time.time()
     while time.time() < deadline:
-        wins = find_whatsapp_windows()
+        wins = find_whatsapp_windows(include_hidden_main=(time.time() - start > 1.5))
         if wins:
             return wins
         time.sleep(0.4)
@@ -308,24 +319,71 @@ def _focus_whatsapp_main(wait_timeout: float = 8.0) -> int | None:
     wins = _wait_for_whatsapp_window(timeout=wait_timeout)
     if not wins:
         return None
-    # Prefer the main "WhatsApp" window over floating call popups if both exist
     wins_sorted = sorted(wins, key=lambda item: (item[1].strip().lower() != "whatsapp", len(item[1])))
     hwnd = wins_sorted[0][0]
     _bring_to_front(hwnd)
     return hwnd
 
 
-# ================== UI AUTOMATION HELPERS ==================
-def _iter_buttons(root_control, max_depth: int = 12, max_nodes: int = 450):
-    """Breadth-first bounded traversal over UI Automation controls looking for buttons."""
+# ================== UI AUTOMATION HELPERS (WinUI3 + WebView2) ==================
+def _get_webview_handles(hwnd: int) -> list[int]:
+    """
+    Finds nested Chromium/WebView2 child handles inside WhatsApp's WinUIDesktopWin32WindowClass.
+    Essential on WhatsApp Desktop 2.26xx where ControlFromHandle(top_hwnd) stops above WebView2.
+    """
+    handles: list[int] = []
+    if HAS_WIN32:
+        def _ccb(ch, _):
+            try:
+                cls = win32gui.GetClassName(ch) or ""
+                if cls in ("Chrome_WidgetWin_0", "Chrome_WidgetWin_1", "Chrome_RenderWidgetHostHWND"):
+                    handles.append(ch)
+            except Exception:
+                pass
+            return True
+        try:
+            win32gui.EnumChildWindows(hwnd, _ccb, None)
+        except Exception:
+            pass
+    # Fallback: include top-level hwnd itself for native WinUI3 call popups
+    handles.append(hwnd)
+    return handles
+
+
+def _find_descendant_by_id(root_control, target_id: str, skip_ids: tuple[str, ...] = (), max_depth: int = 24, max_nodes: int = 600):
+    """Finds a WebView2 DOM element by AutomationId (e.g., 'main', 'wa-popovers-bucket', 'RootWebArea')."""
     queue = [(root_control, 0)]
     visited = 0
     while queue and visited < max_nodes:
         ctrl, depth = queue.pop(0)
         visited += 1
         try:
+            aid = (ctrl.AutomationId or "").strip()
+            if aid in skip_ids:
+                continue
+            if aid == target_id:
+                return ctrl
+            if depth < max_depth:
+                for ch in ctrl.GetChildren():
+                    queue.append((ch, depth + 1))
+        except Exception:
+            continue
+    return None
+
+
+def _iter_buttons(root_control, max_depth: int = 26, max_nodes: int = 1200, skip_ids: tuple[str, ...] = ()):
+    """Breadth-first traversal over UI Automation controls looking for interactive buttons."""
+    queue = [(root_control, 0)]
+    visited = 0
+    while queue and visited < max_nodes:
+        ctrl, depth = queue.pop(0)
+        visited += 1
+        try:
+            aid = (ctrl.AutomationId or "").strip()
+            if aid in skip_ids:
+                continue
             ctype = ctrl.ControlTypeName
-            if ctype in ("ButtonControl", "SplitButtonControl", "MenuItemControl"):
+            if ctype in ("ButtonControl", "SplitButtonControl", "MenuItemControl", "ToggleButtonControl"):
                 yield ctrl
             if depth < max_depth:
                 for child in ctrl.GetChildren():
@@ -355,15 +413,62 @@ def _invoke_button(ctrl) -> bool:
 
 VOICE_CALL_EXCLUDE = ("video", "end", "decline", "reject", "missed", "history", "tab", "link", "new call", "create", "calls")
 VIDEO_CALL_EXCLUDE = ("audio", "voice", "end", "decline", "reject", "missed", "history", "tab", "link", "new call", "create")
-SEND_EXCLUDE = ("voice", "video", "audio", "emoji", "attach", "sticker", "gif")
+SEND_EXCLUDE = ("voice", "video", "audio", "emoji", "attach", "sticker", "gif", "document")
 REJECT_EXCLUDE = ("send", "audio call", "video call", "voice call")
 
 
-def _find_and_click_uia_button(hwnd: int, target_labels: tuple[str, ...], exclude_terms: tuple[str, ...] = ()) -> bool:
+def _search_and_click_in_scope(scope_ctrl, target_labels: tuple[str, ...], exclude_terms: tuple[str, ...] = (), skip_ids: tuple[str, ...] = ()) -> tuple[bool, list[str]]:
+    """Searches a specific UIA control scope for a matching button. Returns (clicked, discovered_names)."""
+    discovered: list[str] = []
+    exact_matches = []
+    partial_matches = []
+    labels_lower = tuple(lbl.lower() for lbl in target_labels)
+    excl_lower = tuple(x.lower() for x in exclude_terms)
+
+    for btn in _iter_buttons(scope_ctrl, skip_ids=skip_ids):
+        try:
+            name = (btn.Name or "").strip()
+            auto_id = (btn.AutomationId or "").strip()
+            if name:
+                discovered.append(name)
+            name_l = name.lower()
+            id_l = auto_id.lower()
+
+            if any(ex in name_l for ex in excl_lower):
+                continue
+
+            if any(name_l == lbl or id_l == lbl for lbl in labels_lower):
+                exact_matches.append((btn, name, auto_id))
+            elif any(lbl in name_l or (len(lbl) >= 5 and lbl in id_l) for lbl in labels_lower):
+                partial_matches.append((btn, name, auto_id))
+        except Exception:
+            continue
+
+    for btn, name, auto_id in exact_matches:
+        print(f"[WhatsApp UIA] Exact match button '{name}' (id='{auto_id}')")
+        if _invoke_button(btn):
+            return True, discovered
+
+    partial_matches.sort(key=lambda item: len(item[1]))
+    for btn, name, auto_id in partial_matches:
+        print(f"[WhatsApp UIA] Matched button '{name}' (id='{auto_id}')")
+        if _invoke_button(btn):
+            return True, discovered
+
+    return False, discovered
+
+
+def _find_and_click_uia_button(
+    hwnd: int,
+    target_labels: tuple[str, ...],
+    exclude_terms: tuple[str, ...] = (),
+    prefer_main_panel: bool = False,
+    allow_call_menu: bool = False,
+) -> bool:
     """
-    Searches a WhatsApp window's accessibility tree for a button matching target_labels.
-    Checks ALL exact matches first before trying safe partial matches.
-    Logs discovered button names if no match is found to aid debugging.
+    Reaches inside WhatsApp's WebView2 child HWND (Chrome_WidgetWin_0) as well as native WinUI3 HWND.
+    When prefer_main_panel=True, focuses search inside id='main' (skipping sidebar id='side'/'pane-side')
+    so chat header call/send buttons are found quickly without touching sidebar icons.
     """
     if not HAS_UIA:
         print("[WhatsApp UIA] uiautomation not installed.")
@@ -371,50 +476,56 @@ def _find_and_click_uia_button(hwnd: int, target_labels: tuple[str, ...], exclud
 
     try:
         with auto.UIAutomationInitializerInThread():
-            root = auto.ControlFromHandle(hwnd)
-            if not root:
-                return False
-
-            discovered = []
-            exact_matches = []
-            partial_matches = []
-            labels_lower = tuple(lbl.lower() for lbl in target_labels)
-            excl_lower = tuple(x.lower() for x in exclude_terms)
-
-            for btn in _iter_buttons(root):
-                try:
-                    name = (btn.Name or "").strip()
-                    auto_id = (btn.AutomationId or "").strip()
-                    if name:
-                        discovered.append(name)
-                    name_l = name.lower()
-                    id_l = auto_id.lower()
-
-                    if any(ex in name_l for ex in excl_lower):
-                        continue
-
-                    if any(name_l == lbl or id_l == lbl for lbl in labels_lower):
-                        exact_matches.append((btn, name, auto_id))
-                    elif any(lbl in name_l or (len(lbl) >= 5 and lbl in id_l) for lbl in labels_lower):
-                        partial_matches.append((btn, name, auto_id))
-                except Exception:
+            all_discovered: list[str] = []
+            for target_hwnd in _get_webview_handles(hwnd):
+                root = auto.ControlFromHandle(target_hwnd)
+                if not root:
                     continue
 
-            for btn, name, auto_id in exact_matches:
-                print(f"[WhatsApp UIA] Exact match button '{name}' (id='{auto_id}')")
-                if _invoke_button(btn):
+                if prefer_main_panel:
+                    doc = _find_descendant_by_id(root, "RootWebArea", max_depth=12, max_nodes=80)
+                    if doc:
+                        main_panel = _find_descendant_by_id(doc, "main", skip_ids=("side", "pane-side"), max_depth=18, max_nodes=400)
+                        if main_panel:
+                            clicked, disc = _search_and_click_in_scope(main_panel, target_labels, exclude_terms)
+                            all_discovered.extend(disc)
+                            if clicked:
+                                return True
+
+                            # Handle WhatsApp Desktop unified "Call" dropdown button -> wa-popovers-bucket
+                            if allow_call_menu:
+                                menu_clicked, _ = _search_and_click_in_scope(
+                                    main_panel,
+                                    COMBINED_CALL_LABELS,
+                                    exclude_terms=("end", "decline", "reject", "missed", "history", "tab", "link"),
+                                )
+                                if menu_clicked:
+                                    time.sleep(0.6)
+                                    popover = _find_descendant_by_id(doc, "wa-popovers-bucket", max_depth=14, max_nodes=250)
+                                    scope = popover if popover else doc
+                                    p_clicked, p_disc = _search_and_click_in_scope(scope, target_labels, exclude_terms, skip_ids=("side", "pane-side"))
+                                    all_discovered.extend(p_disc)
+                                    if p_clicked:
+                                        return True
+
+                        # Fallback inside WebView2 doc while still skipping the sidebar!
+                        clicked, disc = _search_and_click_in_scope(doc, target_labels, exclude_terms, skip_ids=("side", "pane-side"))
+                        all_discovered.extend(disc)
+                        if clicked:
+                            return True
+                        continue
+
+                # Native WinUI3 / floating call popup fallback
+                clicked, disc = _search_and_click_in_scope(root, target_labels, exclude_terms, skip_ids=("side", "pane-side"))
+                all_discovered.extend(disc)
+                if clicked:
                     return True
 
-            # Try best partial match (prefer shorter, more specific labels like "Video call")
-            partial_matches.sort(key=lambda item: len(item[1]))
-            for btn, name, auto_id in partial_matches:
-                print(f"[WhatsApp UIA] Matched button '{name}' (id='{auto_id}')")
-                if _invoke_button(btn):
-                    return True
-
-            if discovered:
-                unique_names = list(dict.fromkeys(discovered))[:25]
+            if all_discovered:
+                unique_names = list(dict.fromkeys(all_discovered))[:30]
                 print(f"[WhatsApp UIA] No match for {target_labels}. Visible buttons: {unique_names}")
+            else:
+                print(f"[WhatsApp UIA] No buttons exposed for hwnd={hwnd} (targets={target_labels}).")
     except Exception as e:
         print(f"[WhatsApp UIA] Lookup error: {e}")
 
@@ -452,8 +563,8 @@ def send_whatsapp_message(name: str, message: str, phone: str | None = None) -> 
         time.sleep(2.4)
         _bring_to_front(hwnd)
 
-        # 1. Preferred: click real Send button via UI Automation
-        if _find_and_click_uia_button(hwnd, SEND_BUTTON_LABELS, exclude_terms=SEND_EXCLUDE):
+        # 1. Preferred: click real Send button inside active chat panel via UI Automation
+        if _find_and_click_uia_button(hwnd, SEND_BUTTON_LABELS, exclude_terms=SEND_EXCLUDE, prefer_main_panel=True):
             return f"Message sent to {resolved_name}, sir."
 
         # 2. Safe fallback: press Enter ONLY if WhatsApp is verified foreground window
@@ -472,9 +583,9 @@ def send_whatsapp_message(name: str, message: str, phone: str | None = None) -> 
 
 def make_whatsapp_call(name: str, video: bool = False) -> str:
     """
-    Initiates a WhatsApp voice or video call using Win32 focus + UI Automation button lookup,
-    with safe foreground-verified keyboard shortcut fallback (Ctrl+Shift+C / Ctrl+Shift+V).
-    Never uses fragile hardcoded pixel coordinates.
+    Initiates a WhatsApp voice or video call by navigating into the chat's WebView2 DOM
+    (id='main'), finding the real Voice/Video call button (or unified Call menu popover),
+    and clicking it via UI Automation. Never falsely reports success if the button isn't clicked.
     """
     resolved_name, resolved_phone = find_contact(name)
     if not resolved_phone:
@@ -482,32 +593,31 @@ def make_whatsapp_call(name: str, video: bool = False) -> str:
 
     call_type = "Video" if video else "Voice"
     target_labels = VIDEO_CALL_LABELS if video else VOICE_CALL_LABELS
+    excl = VIDEO_CALL_EXCLUDE if video else VOICE_CALL_EXCLUDE
     print(f"[WhatsApp] Initiating {call_type.lower()} call to {resolved_name} ({resolved_phone})...")
 
     try:
         webbrowser.open(f"whatsapp://send?phone={resolved_phone}")
-        hwnd = _focus_whatsapp_main(wait_timeout=9.0)
+        hwnd = _focus_whatsapp_main(wait_timeout=10.0)
         if not hwnd:
             return "WhatsApp window not found. Please make sure WhatsApp Desktop is installed and logged in, sir."
 
-        # Allow chat header & call buttons to render inside the WebView2/UWP shell
-        time.sleep(2.8)
-        _bring_to_front(hwnd)
+        # Retry UIA lookup across a short window while the WebView2 chat header finishes rendering
+        deadline = time.time() + 6.5
+        time.sleep(1.8)
+        while time.time() < deadline:
+            _bring_to_front(hwnd)
+            if _find_and_click_uia_button(
+                hwnd,
+                target_labels,
+                exclude_terms=excl,
+                prefer_main_panel=True,
+                allow_call_menu=True,
+            ):
+                return f"{call_type} call started with {resolved_name}, sir."
+            time.sleep(1.0)
 
-        # 1. Preferred: click the real Voice/Video call button via UI Automation
-        excl = VIDEO_CALL_EXCLUDE if video else VOICE_CALL_EXCLUDE
-        if _find_and_click_uia_button(hwnd, target_labels, exclude_terms=excl):
-            return f"{call_type} call started with {resolved_name}, sir."
-
-        # 2. Safe fallback: try WhatsApp Desktop shortcuts ONLY while WhatsApp is foreground
-        if _is_whatsapp_foreground():
-            shortcut = ('ctrl', 'shift', 'v') if video else ('ctrl', 'shift', 'c')
-            print(f"[WhatsApp] UIA button not matched; trying safe shortcut {shortcut} in foreground WhatsApp.")
-            pyautogui.hotkey(*shortcut)
-            time.sleep(0.8)
-            return f"Opened chat with {resolved_name} and triggered the {call_type.lower()} call shortcut, sir."
-
-        return f"Opened chat with {resolved_name}, but WhatsApp could not be focused safely to start the call, sir."
+        return f"Opened chat with {resolved_name}, but I could not find the {call_type.lower()} call button inside WhatsApp, sir."
     except pyautogui.FailSafeException:
         return "WhatsApp call aborted by user, sir."
     except Exception as e:

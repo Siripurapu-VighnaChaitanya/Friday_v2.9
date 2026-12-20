@@ -21,17 +21,41 @@ PENDING_WHATSAPP_MSG = None  # {"name": str, "phone": str, "parts": list[str]}
 
 # ================== WHATSAPP DICTATION HELPERS ==================
 _WA_SEND_EXACT = {
-    "send", "send it", "send message", "send now", "okay send", "ok send", "please send",
-    "పంపు", "పంపించు", "సెండ్", "సెండ్ చేయి",
-    "भेजो", "भेज दो", "सेंड", "सेंड करो",
+    "send message", "send the message", "send this message", "send my message",
+    "send it now", "send it", "send now", "okay send message", "ok send message",
+    "please send message", "please send", "okay send", "ok send", "send",
+    "మెసేజ్ పంపు", "మెసేజ్ పంపించు", "పంపు", "పంపించు", "సెండ్ మెసేజ్", "సెండ్ చేయి", "సెండ్",
+    "मैसेज भेजो", "मैसेज भेज दो", "सेंड मैसेज", "सेंड करो", "भेज दो", "भेजो", "सेंड",
 }
 _WA_SEND_TRAILING_RE = re.compile(
-    r'\s+(?:send it|send message|send now|okay send|ok send|please send|send|పంపించు|పంపు|సెండ్ చేయి|సెండ్|सेंड करो|भेज दो|भेजो|सेंड)$',
+    r'\s+(?:please send message|okay send message|ok send message|send the message|send this message|send my message|send message|send it now|send it|send now|okay send|ok send|please send|send|మెసేజ్ పంపించు|మెసేజ్ పంపు|సెండ్ మెసేజ్|సెండ్ చేయి|పంపించు|పంపు|సెండ్|मैसेज भेज दो|मैसेज भेजो|सेंड मैसेज|सेंड करो|भेज दो|भेजो|सेंड)$',
     re.IGNORECASE,
 )
-_WA_CLEAR_WORDS = {"clear", "clear message", "start over", "reset", "reset message", "మళ్ళీ చెప్పు", "క్లియర్", "साफ करो", "फिर से शुरू"}
-_WA_UNDO_WORDS = {"undo", "delete last", "remove last", "erase last", "వెనక్కి", "చివరిది తొలగించు", "आखिरी हटाओ"}
-_WA_READ_WORDS = {"read message", "repeat message", "what did i say", "read draft", "read it", "మెసేజ్ చదువు", "मैसेज पढ़ो"}
+_WA_CLEAR_WORDS = {
+    "clear message", "clear the message", "clear draft", "clear all",
+    "delete message", "delete draft", "reset message", "reset draft",
+    "start over", "clear",
+    "మెసేజ్ క్లియర్", "మెసేజ్ క్లియర్ చేయి", "మళ్ళీ చెప్పు", "క్లియర్",
+    "मैसेज साफ करो", "मैसेज डिलीट करो", "फिर से शुरू", "साफ करो",
+}
+_WA_UNDO_WORDS = {
+    "undo message", "undo the message", "undo last message", "undo last line",
+    "undo last", "delete last message", "delete last line",
+    "remove last message", "remove last line", "remove last", "undo",
+    "మెసేజ్ అండూ", "చివరి లైన్ తొలగించు", "చివరిది తొలగించు", "వెనక్కి",
+    "मैसेज अनडू", "आखिरी लाइन हटाओ", "आखिरी हटाओ",
+}
+_WA_CANCEL_WORDS = {
+    "cancel message", "cancel the message", "cancel draft", "stop message",
+    "abort message", "discard message", "cancel whatsapp", "cancel",
+    "మెసేజ్ క్యాన్సల్", "మెసేజ్ రద్దు చేయి", "రద్దు చేయి",
+    "मैसेज कैंसिल", "मैसेज रद्द करो", "रद्द करो",
+}
+_WA_READ_WORDS = {
+    "read message", "read the message", "read draft", "repeat message",
+    "what did i say", "read it",
+    "మెసేజ్ చదువు", "मैसेज पढ़ो",
+}
 
 
 def start_whatsapp_dictation(name: str, lang: str = "en") -> str:
@@ -54,9 +78,9 @@ def start_whatsapp_dictation(name: str, lang: str = "en") -> str:
         "parts": [],
     }
     ready = {
-        "en": f"Ready to message {resolved_name}, sir. Speak your message and say send when you are done.",
-        "te": f"{resolved_name} కి మెసేజ్ చేయడానికి సిద్ధంగా ఉన్నాను సార్. మీ మెసేజ్ చెప్పి, పూర్తయినప్పుడు పంపు అని చెప్పండి.",
-        "hi": f"{resolved_name} को मैसेज करने के लिए तैयार हूँ सर। अपना मैसेज बोलें और पूरा होने पर भेजो कहें।",
+        "en": f"Ready to message {resolved_name}, sir. Speak your message, and say send message when you are done.",
+        "te": f"{resolved_name} కి మెసేజ్ చేయడానికి సిద్ధంగా ఉన్నాను సార్. మీ మెసేజ్ చెప్పి, పూర్తయినప్పుడు మెసేజ్ పంపు అని చెప్పండి.",
+        "hi": f"{resolved_name} को मैसेज करने के लिए तैयार हूँ सर। अपना मैसेज बोलें और पूरा होने पर मैसेज भेजो कहें।",
     }
     return ready.get(lang, ready["en"])
 
@@ -72,6 +96,18 @@ def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
 
     q_clean = raw_query.strip()
     q_norm = re.sub(r'[.!?]+$', '', q_clean.lower()).strip()
+
+    # 0. Cancel / discard draft explicitly
+    if q_norm in _WA_CANCEL_WORDS:
+        target_name = draft["name"]
+        PENDING_WHATSAPP_MSG = None
+        cancel_msg = {
+            "en": f"Message to {target_name} cancelled, sir.",
+            "te": f"{target_name} కి మెసేజ్ రద్దు చేశాను సార్.",
+            "hi": f"{target_name} को मैसेज रद्द कर दिया सर।",
+        }
+        speak(cancel_msg.get(lang, cancel_msg["en"]), lang)
+        return True
 
     # 1. Clear / restart draft
     if q_norm in _WA_CLEAR_WORDS:
@@ -89,9 +125,9 @@ def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
         if draft["parts"]:
             draft["parts"].pop()
             undo_msg = {
-                "en": "Removed the last line, sir. Keep speaking or say send.",
-                "te": "చివరి వాక్యం తొలగించాను సార్. కొనసాగించండి లేదా పంపు అని చెప్పండి.",
-                "hi": "आखिरी लाइन हटा दी सर। आगे बोलें या भेजो कहें।",
+                "en": "Removed the last line, sir. Keep speaking or say send message.",
+                "te": "చివరి వాక్యం తొలగించాను సార్. కొనసాగించండి లేదా మెసేజ్ పంపు అని చెప్పండి.",
+                "hi": "आखिरी लाइन हटा दी सर। आगे बोलें या मैसेज भेजो कहें।",
             }
         else:
             undo_msg = {
@@ -130,7 +166,7 @@ def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
         full_message = " ".join(p for p in draft["parts"] if p).strip()
         if not full_message:
             empty_msg = {
-                "en": "Your message is empty, sir. Please speak your message before saying send.",
+                "en": "Your message is empty, sir. Please speak your message before saying send message.",
                 "te": "మీ మెసేజ్ ఖాళీగా ఉంది సార్. పంపే ముందు మెసేజ్ చెప్పండి.",
                 "hi": "आपका मैसेज खाली है सर। भेजने से पहले कृपया मैसेज बोलें।",
             }
@@ -155,7 +191,7 @@ def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
     # 5. Otherwise keep listening silently & show live draft in UI
     preview = " ".join(draft["parts"]).strip()
     print(f"[WhatsApp Draft -> {draft['name']}] {preview}")
-    update_ui_state("listening", message=f"Draft for {draft['name']}: {preview}  (say 'send' when done)")
+    update_ui_state("listening", message=f"Draft for {draft['name']}: {preview}  (say 'send message' when done)")
     return True
 
 # ================== LANGUAGE MESSAGES ==================
