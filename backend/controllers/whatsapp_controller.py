@@ -59,7 +59,8 @@ REJECT_CALL_LABELS = (
     "end call",
     "hang up",
     "leave call",
-    "leave",
+    "cancel call",
+    "disconnect",
     "decline call",
     "reject call",
     "end video call",
@@ -249,6 +250,75 @@ def find_whatsapp_windows(include_hidden_main: bool = False) -> list[tuple[int, 
     return hits
 
 
+def find_whatsapp_process_windows() -> list[tuple[int, str, str]]:
+    """
+    Finds ALL real top-level windows belonging to WhatsApp.Root.exe AND its child
+    WebView2 processes — even when the floating Voice/Video Call popup title does
+    NOT contain 'WhatsApp' (e.g. 'Voice call', 'Video call', or the contact name),
+    and even if minimized.
+    """
+    results: list[tuple[int, str, str]] = []
+    skip_classes = (
+        "IME",
+        "MSCTFIME UI",
+        "GDI+ Hook Window Class",
+        ".NET-BroadcastEventWindow",
+        "H.NotifyIcon_",
+        "ForegroundStaging",
+        "ApplicationFrameInputSinkWindow",
+    )
+
+    if HAS_WIN32:
+        pids: set[int] = set()
+        try:
+            import psutil
+            for proc in psutil.process_iter(['pid', 'name']):
+                name = (proc.info.get('name') or '').lower()
+                if 'whatsapp' in name:
+                    pids.add(proc.info['pid'])
+                    try:
+                        for child in proc.children(recursive=True):
+                            pids.add(child.pid)
+                    except Exception:
+                        pass
+        except Exception as e:
+            print(f"[WhatsApp] Process scan warning: {e}")
+
+        def _cb(hwnd, _):
+            try:
+                cls = win32gui.GetClassName(hwnd) or ""
+                if any(cls.startswith(sc) or sc in cls for sc in skip_classes):
+                    return
+                title = (win32gui.GetWindowText(hwnd) or "").strip()
+                _, pid = win32process.GetWindowThreadProcessId(hwnd)
+                is_wa_pid = pid in pids
+                is_wa_title = "whatsapp" in title.lower()
+                is_call_title = any(k in title.lower() for k in ("voice call", "video call", "incoming call", "group call"))
+
+                if is_wa_pid or is_wa_title or is_call_title:
+                    if win32gui.IsWindowVisible(hwnd) or win32gui.IsIconic(hwnd):
+                        results.append((hwnd, title, cls))
+            except Exception:
+                pass
+
+        try:
+            win32gui.EnumWindows(_cb, None)
+        except Exception:
+            pass
+    else:
+        for hwnd, title in find_whatsapp_windows():
+            results.append((hwnd, title, ""))
+
+    # Deduplicate by hwnd
+    seen = set()
+    unique = []
+    for item in results:
+        if item[0] not in seen:
+            seen.add(item[0])
+            unique.append(item)
+    return unique
+
+
 def _is_whatsapp_foreground() -> bool:
     """STRICT SAFETY GUARD: True only when the currently active window really is WhatsApp."""
     try:
@@ -414,7 +484,7 @@ def _invoke_button(ctrl) -> bool:
 VOICE_CALL_EXCLUDE = ("video", "end", "decline", "reject", "missed", "history", "tab", "link", "new call", "create", "calls")
 VIDEO_CALL_EXCLUDE = ("audio", "voice", "end", "decline", "reject", "missed", "history", "tab", "link", "new call", "create")
 SEND_EXCLUDE = ("voice", "video", "audio", "emoji", "attach", "sticker", "gif", "document")
-REJECT_EXCLUDE = ("send", "audio call", "video call", "voice call")
+REJECT_EXCLUDE = ("send", "end-to-end", "encrypted", "invite", "calendar", "window", "friend", "chats")
 
 
 def _search_and_click_in_scope(scope_ctrl, target_labels: tuple[str, ...], exclude_terms: tuple[str, ...] = (), skip_ids: tuple[str, ...] = ()) -> tuple[bool, list[str]]:
@@ -627,28 +697,38 @@ def make_whatsapp_call(name: str, video: bool = False) -> str:
 
 def reject_call() -> str:
     """
-    Safely scans ALL WhatsApp windows (including separate incoming/active call popups)
+    Safely scans ALL windows in the WhatsApp process tree (including floating Voice/Video
+    Call popup windows whose title does NOT contain 'WhatsApp', even if minimized),
     and clicks Decline / Reject / End call via UI Automation.
+    Never presses Esc blindly in the main chat window (which only closes the chat).
     """
-    wins = find_whatsapp_windows()
+    wins = find_whatsapp_process_windows()
     if not wins:
         return "No active WhatsApp call window found, sir."
 
-    # Check floating call popup windows first (titles often differ from plain "WhatsApp")
-    wins_sorted = sorted(wins, key=lambda item: (item[1].strip().lower() == "whatsapp",))
+    # Prioritize floating call popup windows over the main "(1) WhatsApp" / "WhatsApp" chat window
+    def _sort_key(item):
+        _, title, _ = item
+        tl = title.lower()
+        is_call_title = any(k in tl for k in ("call", "ringing", "calling", "incoming"))
+        is_main_wa = bool(re.fullmatch(r'(?:\(\d+\)\s*)?whatsapp', tl))
+        return (0 if is_call_title else (2 if is_main_wa else 1), len(title))
 
-    for hwnd, title in wins_sorted:
-        print(f"[WhatsApp] Checking window '{title}' (hwnd={hwnd}) for Decline/End call button...")
-        _bring_to_front(hwnd)
+    wins_sorted = sorted(wins, key=_sort_key)
+
+    for hwnd, title, cls in wins_sorted:
+        print(f"[WhatsApp] Checking window '{title}' (hwnd={hwnd}, cls={cls}) for Decline/End call button...")
+        # Restore only if minimized so UIA can reach the call buttons cleanly
+        if HAS_WIN32 and win32gui.IsIconic(hwnd):
+            try:
+                win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+                time.sleep(0.35)
+            except Exception:
+                pass
         if _find_and_click_uia_button(hwnd, REJECT_CALL_LABELS, exclude_terms=REJECT_EXCLUDE):
             return "Call declined and ended, sir."
 
-    # Safe fallback: press Esc only if a WhatsApp window is genuinely in the foreground
-    if _is_whatsapp_foreground():
-        pyautogui.press('esc')
-        return "Attempted to close the call prompt in WhatsApp, sir."
-
-    return "Could not find a Decline or End Call button in WhatsApp right now, sir."
+    return "Could not find an active Decline or End Call button in WhatsApp right now, sir."
 
 
 if __name__ == "__main__":
