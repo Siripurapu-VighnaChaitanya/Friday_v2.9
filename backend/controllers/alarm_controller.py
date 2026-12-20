@@ -15,14 +15,25 @@ def parse_time(time_str):
     try:
         s = str(time_str).lower().strip()
         
-        # Check PM indicators
+        # Normalize dot-separated times like "7.30 pm" -> "7:30 pm" without touching "p.m."/"a.m."
+        s = re.sub(r'(\d{1,2})\.(\d{2})', r'\1:\2', s)
+
+        # Check PM indicators (handles "7:30pm", "7:30 p.m.", "7:30 p m", "7:30 p.", evening/night, Telugu/Hindi)
         is_pm = bool(re.search(
-            r'\b(pm|p\.m\.|p\.m|night|evening|afternoon)\b|(?:\b|\d\s*)p\b|సాయంత్రం|రాత్రి|మధ్యాహ్నం|शाम|रात|दोपहर',
+            r'(?:\b|\d)\s*(?:p\.?\s*m\.?|post\s*meridiem)\b'
+            r'|\b(?:night|tonight|evening|afternoon)\b'
+            r'|\d\s*p\.?(?=\s|$|[,.!?])'
+            r'|సాయంత్రం|రాత్రి|మధ్యాహ్నం|పి\.?\s*ఎం|పీ\.?\s*ఎం'
+            r'|शाम|रात|दोपहर|पी\.?\s*एम',
             s
         ))
-        # Check AM indicators
+        # Check AM indicators (handles "7:30am", "7:30 a.m.", "7:30 a m", "7:30 a.", morning, Telugu/Hindi)
         is_am = bool(re.search(
-            r'\b(am|a\.m\.|a\.m|morning)\b|(?:\b|\d\s*)a\b|ఉదయం|सुबह',
+            r'(?:\b|\d)\s*(?:a\.?\s*m\.?|ante\s*meridiem)\b'
+            r'|\b(?:morning)\b'
+            r'|\d\s*a\.?(?=\s|$|[,.!?])'
+            r'|ఉదయం|ఏ\.?\s*ఎం|ఎ\.?\s*ఎం'
+            r'|सुबह|ए\.?\s*एम',
             s
         ))
 
@@ -34,9 +45,12 @@ def parse_time(time_str):
         time_part = parts[0]
         if ':' in time_part:
             h_str, m_str = time_part.split(':', 1)
+        elif time_part.isdigit() and len(time_part) in (3, 4):
+            # Handles "730 pm" -> 7:30, "1030 pm" -> 10:30
+            h_str, m_str = time_part[:-2], time_part[-2:]
         else:
             h_str = time_part
-            m_str = parts[1] if len(parts) > 1 and len(parts[1]) <= 2 else '00'
+            m_str = parts[1] if len(parts) > 1 and parts[1].isdigit() and len(parts[1]) <= 2 else '00'
             
         h = int(h_str)
         m = int(m_str) if m_str.isdigit() else 0
@@ -74,6 +88,7 @@ def set_windows_alarm(target_time_str):
     """
     try:
         hour, minute, ampm = parse_time(target_time_str)
+        print(f"[Alarm] Input='{target_time_str}' -> parsed={hour}:{minute} {ampm}")
         if not hour:
             return "I could not understand the time you provided for the alarm."
             
@@ -117,13 +132,15 @@ def set_windows_alarm(target_time_str):
         time.sleep(0.4)
         
         pyautogui.press('tab') # move to AM/PM column
-        time.sleep(0.4)
+        time.sleep(0.5)
         
-        # In Windows Clock, typing 'a' selects AM, 'p' selects PM.
-        if ampm == "pm":
-            pyautogui.write('p')
-        else:
-            pyautogui.write('a')
+        # Send discrete key press ('p' for PM, 'a' for AM) which Windows 11 Clock's
+        # AM/PM selector handles more reliably than typed character strings.
+        target_key = 'p' if ampm == "pm" else 'a'
+        pyautogui.press(target_key)
+        time.sleep(0.4)
+        # Send a second confirmation press in case the first only woke/focused the selector
+        pyautogui.press(target_key)
             
         time.sleep(0.5)
         
@@ -140,7 +157,7 @@ def set_windows_alarm(target_time_str):
         time.sleep(1.0) # Wait a second for the app to finish saving the alarm
         pyautogui.hotkey('alt', 'f4')
         
-        return f"I have set an alarm for {hour}:{minute} {ampm}, sir."
+        return f"I have set an alarm for {hour}:{minute} {ampm.upper()}, sir."
         
     except pyautogui.FailSafeException:
         # User moved mouse to corner to abort
