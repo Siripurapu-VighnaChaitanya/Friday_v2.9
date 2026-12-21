@@ -389,27 +389,29 @@
         <tr><td><code>linkedin</code></td><td>https://www.linkedin.com</td></tr>
         <tr><td><code>whatsapp</code></td><td>https://web.whatsapp.com</td></tr>
         <tr><td><code>openai</code></td><td>https://www.openai.com</td></tr>
-        <tr><td><code>chatgpt</code></td><td>https://chat.openai.com</td></tr>
+        <tr><td><code>chatgpt</code></td><td>https://chatgpt.com</td></tr>
+        <tr><td><code>amazon</code> &middot; <code>flipkart</code></td><td>https://www.amazon.in &middot; https://www.flipkart.com</td></tr>
+        <tr><td><code>leetcode</code> &middot; <code>render</code> &middot; <code>vercel</code></td><td>https://leetcode.com &middot; https://render.com &middot; https://vercel.com</td></tr>
       </tbody>
     </table>
   </div>
-  <div class="note" style="margin-bottom:20px;"><strong>Arbitrary Domains:</strong> You can open any standard domain by saying it in full (e.g. "open <em>netflix.com</em> website" or "open <em>amazon.in</em> website"). The suffix keyword <code>website/వెబ్‌సైట్/वेबसाइट</code> must be included at the end of the query to differentiate browser routing.</div>
+  <div class="note" style="margin-bottom:20px;"><strong>35+ Built-in Sites, DNS Verification &amp; 2-Step English Mode:</strong> You can open websites directly with or without saying <em>"website"</em> (e.g., <em>"open linkedin"</em> or <em>"open flipkart website"</em>), or say <strong>"open website"</strong> / <strong>"వెబ్సైట్ ఓపెన్ చేయి"</strong> / <strong>"close website"</strong> / <strong>"వెబ్సైట్ క్లోజ్ చేయి"</strong> so Friday listens in <strong>Indian English (<code>en-IN</code>)</strong> for the exact site name. Close-tab makes at most 1 clean cycle per Chrome window instead of spinning repeatedly.</div>
 
   <div class="commands-grid">
     <div class="cmd-card">
-      <div class="cmd-card-header"><span class="cmd-label blue">Open Website</span></div>
+      <div class="cmd-card-header"><span class="cmd-label blue">Open Website (One-Shot or 2-Step English)</span></div>
       <div class="cmd-rows">
-        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">open <em>youtube</em> website</span><span class="cmd-ex">open <em>github</em> website</span><span class="cmd-ex">open <em>wikipedia.org</em> website</span></div></div>
-        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">ఓపెన్ <em>గూగుల్</em> వెబ్‌సైట్</span><span class="cmd-ex">ఓపెన్ <em>వాట్సాప్</em> వెబ్సైట్</span></div></div>
-        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex"><em>जीमेल</em> वेबसाइट खोलो</span><span class="cmd-ex"><em>यूट्यूब</em> वेबसाइट खोलो</span></div></div>
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">open <em>youtube</em> website</span><span class="cmd-ex">open <em>linkedin</em></span><span class="cmd-ex">open website</span></div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">లింక్డ్ఇన్ ఓపెన్ చెయ్</span><span class="cmd-ex">ఓపెన్ <em>గూగుల్</em> వెబ్‌సైట్</span><span class="cmd-ex">వెబ్సైట్ ఓపెన్ చేయి &rarr; <em>amazon</em></span></div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex"><em>जीमेल</em> वेबसाइट खोलो</span><span class="cmd-ex"><em>लिंक्डइन</em> खोलो</span><span class="cmd-ex">वेबसाइट खोलो &rarr; <em>flipkart</em></span></div></div>
       </div>
     </div>
     <div class="cmd-card">
-      <div class="cmd-card-header"><span class="cmd-label green">Close Website Tab</span><span class="cmd-desc">Cycles Chrome tabs to find the specified target and closes it (triggers verification)</span></div>
+      <div class="cmd-card-header"><span class="cmd-label green">Close Website Tab (1 Clean Pass + Confirmation)</span><span class="cmd-desc">Checks each open Chrome tab once and asks confirmation before closing</span></div>
       <div class="cmd-rows">
-        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">close <em>youtube</em> website</span><span class="cmd-ex">close <em>github</em> website</span></div></div>
-        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">క్లోజ్ <em>గూగుల్</em> వెబ్‌సైట్</span></div></div>
-        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex"><em>यूट्यूब</em> वेबसाइट बंद करो</span></div></div>
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">close <em>youtube</em> website</span><span class="cmd-ex">close website</span></div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">యూట్యూబ్ వెబ్సైట్ క్లోజ్ చేయి</span><span class="cmd-ex">వెబ్సైట్ క్లోజ్ చేయి &rarr; <em>linkedin</em></span></div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex"><em>यूट्यूब</em> वेबसाइट बंद करो</span><span class="cmd-ex">वेबसाइट बंद करो &rarr; <em>gmail</em></span></div></div>
       </div>
     </div>
     <div class="cmd-card">
@@ -448,11 +450,11 @@
       </div>
     </div>
     <div class="cmd-card">
-      <div class="cmd-card-header"><span class="cmd-label teal">Master Volume Adjustment</span><span class="cmd-desc">Alters Windows speaker volume interface</span></div>
+      <div class="cmd-card-header"><span class="cmd-label teal">Master Volume Adjustment</span><span class="cmd-desc">Supports 30%, 50%, 75%, 100% (or any 0–100%), plus increase / decrease</span></div>
       <div class="cmd-rows">
-        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">set volume to <em>50</em> percent</span><span class="cmd-ex">volume <em>70</em> percent</span><span class="cmd-ex">increase volume</span><span class="cmd-ex">decrease volume</span></div></div>
-        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">వాల్యూమ్ <em>80</em> శాతం</span><span class="cmd-ex">వాల్యూమ్ <em>80</em> శాతానికి పెట్టు</span><span class="cmd-ex">వాల్యూమ్ పెంచు</span><span class="cmd-ex">వాల్యూమ్ తగ్గించు</span></div></div>
-        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">वॉल्यूम <em>40</em> प्रतिशत करो</span><span class="cmd-ex">आवाज़ <em>50</em> प्रतिशत</span><span class="cmd-ex">आवाज़ बढ़ाओ</span><span class="cmd-ex">आवाज़ कम करो</span></div></div>
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">set volume to <em>30 / 50 / 75 / 100</em> percent</span><span class="cmd-ex">increase volume</span><span class="cmd-ex">decrease volume</span></div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">వాల్యూమ్ <em>30 / 50 / 75 / 100</em> శాతం</span><span class="cmd-ex">వాల్యూమ్ పెంచు</span><span class="cmd-ex">వాల్యూమ్ తగ్గించు</span></div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">वॉल्यूम <em>30 / 50 / 75 / 100</em> प्रतिशत</span><span class="cmd-ex">आवाज़ बढ़ाओ</span><span class="cmd-ex">आवाज़ कम करो</span></div></div>
       </div>
     </div>
     <div class="cmd-card">
@@ -521,7 +523,7 @@
 <div class="section" id="whatsapp">
   <div class="section-header">
     <div class="section-icon green">💬</div>
-    <div><h2>WhatsApp Messaging, Calling &amp; Contact Integration</h2><p>Save contacts, speak multi-line messages safely before sending, start voice or video calls, and reject or end active calls on WhatsApp Desktop</p></div>
+    <div><h2>WhatsApp Messaging, Calling &amp; Contact Integration (English-Only Mode)</h2><p>Runs strictly in clear English (voice prompts + <code>en-IN</code> mic recognition) across English, Telugu, and Hindi sessions so contact names, message dictation, calls, and declines work without transcription mismatches</p></div>
   </div>
   <div class="commands-grid">
     <div class="cmd-card">
@@ -703,26 +705,25 @@
   </div>
   <div class="commands-grid">
     <div class="cmd-card">
-      <div class="cmd-card-header"><span class="cmd-label blue">Request Programming Task</span></div>
+      <div class="cmd-card-header"><span class="cmd-label blue">Request Programming Task (EN, TE / Tenglish, HI / Hinglish)</span></div>
       <div class="cmd-rows">
         <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
-          <span class="cmd-ex">write code to <em>sort a list</em></span><span class="cmd-ex">generate code for <em>fibonacci series</em></span><span class="cmd-ex">create a <em>login form in HTML</em></span>
+          <span class="cmd-ex">I want a code for a <em>palindrome number</em></span><span class="cmd-ex">write code for <em>bubble sort</em></span><span class="cmd-ex">generate code for <em>fibonacci series</em></span>
         </div></div>
         <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
-          <span class="cmd-ex"><em>బిగ్ బుబుల్ సార్ట్</em> కోడ్ రాయండి</span><span class="cmd-ex"><em>ఫిబొనాచీ సిరీస్</em> కోసం కోడ్ తయారు చేయి</span>
+          <span class="cmd-ex"><em>palindrome number</em> కి కోడ్ రాయి</span><span class="cmd-ex"><em>ఫిబొనాచీ సిరీస్</em> కోసం కోడ్ తయారు చేయి</span>
         </div></div>
         <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
-          <span class="cmd-ex"><em>लिस्ट सॉर्ट करने</em> के लिए कोड लिखो</span><span class="cmd-ex"><em>फाइबोनैचि श्रृंखला</em> का कोड बनाओ</span>
+          <span class="cmd-ex"><em>palindrome number</em> के लिए कोड लिखो</span><span class="cmd-ex"><em>फाइबोनैचि श्रृंखला</em> का कोड बनाओ</span>
         </div></div>
       </div>
       <div class="note">
-        <strong>Flow Sequence:</strong> Once you request a code task, Friday will speak back and ask: <br/>
-        &bull; <code>In which programming language should I write this code?</code> (English)<br/>
-        &bull; <code>ఈ కోడ్ ఏ ప్రోగ్రామింగ్ భాషలో వ్రాయాలి?</code> (Telugu)<br/>
-        &bull; <code>यह कोड किस प्रोग्रामिंग भाषा में लिखा जाना चाहिए?</code> (Hindi)<br/>
+        <strong>Always-Prompt Flow:</strong> Friday naturally understands your English/Telugu/Hindi topic and then always asks which language to write it in: <br/>
+        &bull; <code>In which programming language should I write this code, sir?</code> (English)<br/>
+        &bull; <code>ఈ కోడ్ ఏ ప్రోగ్రామింగ్ భాషలో వ్రాయాలి సార్?</code> (Telugu)<br/>
+        &bull; <code>यह कोड किस प्रोग्रामिंग भाषा में लिखा जाना चाहिए सर?</code> (Hindi)<br/>
         <br/>
-        Respond with one of: <strong>python / java / javascript / cpp / c / php / html</strong>.
-        Friday will output a compiled sheet titled <code>FridayCode_[language]_[timestamp].pdf</code> on your Windows <strong>Desktop</strong>.
+        Friday switches listening to <code>en-IN</code> so you can simply say: <strong>python / java / javascript / cpp / c / php / html</strong>, then saves a verified non-empty sheet <code>FridayCode_[language]_[timestamp].pdf</code> on your <strong>Desktop</strong>.
       </div>
     </div>
   </div>
@@ -738,9 +739,9 @@
     <div class="cmd-card">
       <div class="cmd-card-header"><span class="cmd-label blue">Go to Sleep</span></div>
       <div class="cmd-rows">
-        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">go to sleep</span><span class="cmd-ex">goodbye friday</span><span class="cmd-ex">good night friday</span><span class="cmd-ex">sleep now</span><span class="cmd-ex">exit</span></div></div>
-        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">వెళ్ళు</span><span class="cmd-ex">నిద్ర</span><span class="cmd-ex">గుడ్ నైట్</span></div></div>
-        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">सो जाओ</span><span class="cmd-ex">गुड नाइट</span></div></div>
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">sleep friday</span><span class="cmd-ex">goodbye friday</span><span class="cmd-ex">good night friday</span><span class="cmd-ex">go to sleep</span></div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">స్లీప్ ఫ్రైడే</span><span class="cmd-ex">గుడ్ నైట్ ఫ్రైడే</span><span class="cmd-ex">నిద్రపో ఫ్రైడే</span><span class="cmd-ex">గుడ్ బై ఫ్రైడే</span></div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">स्लीप फ्राइडे</span><span class="cmd-ex">गुड नाइट फ्राइडे</span><span class="cmd-ex">अलविदा फ्राइडे</span><span class="cmd-ex">सो जाओ फ्राइडे</span></div></div>
       </div>
       <div class="note">After Friday deactivates, speak <strong>"hello friday"</strong> to boot up the assistant again.</div>
     </div>

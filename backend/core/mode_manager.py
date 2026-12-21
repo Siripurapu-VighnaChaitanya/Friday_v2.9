@@ -2,8 +2,6 @@ from core.offline_engine import (
     offline_response,
     has_pending_state,
     clear_pending_states,
-    extract_code_language,
-    generate_and_save_code,
     msg as oe_msg,
 )
 from core.groq_engine import qwen_response, normalize_to_english_command
@@ -98,22 +96,11 @@ def handle_query(query, lang):
         speak(no_ans.get(lang, no_ans["en"]), lang)
         return None
 
-    # --- AUTO-DETECT AND SAVE DIRECT CODE BLOCKS ---
+    # --- ALWAYS CAPTURE LANGUAGE FIRST IF GROQ OUTPUT DIRECT CODE BLOCKS ---
     if "```" in english_answer:
-        from controllers.code_controller import save_code_as_pdf
         from core import offline_engine
-        lang_match = re.search(r'```(\w+)', english_answer)
-        code_lang = extract_code_language(lang_match.group(1)) if lang_match else None
-        detected = code_lang or extract_code_language(llm_query) or "python"
-        if not offline_engine.PENDING_CODE_DATA and not extract_code_language(llm_query) and not lang_match:
-            offline_engine.PENDING_CODE_DATA = llm_query
-            speak(oe_msg("ask_language", lang), lang)
-            return None
-
-        pdf_msg = save_code_as_pdf(english_answer, language=detected, task=llm_query if llm_lang == "en" else "Code Generation")
-        if lang in ("te", "hi"):
-            pdf_msg = from_english(pdf_msg, lang)
-        speak(pdf_msg, lang)
+        offline_engine.PENDING_CODE_DATA = llm_query
+        speak(oe_msg("ask_language", lang), lang)
         return None
 
     final_output = english_answer
@@ -215,11 +202,6 @@ def handle_query(query, lang):
             norm_task = normalize_to_english_command(code_task, lang)
             if norm_task and norm_task != "CHAT":
                 code_task = norm_task
-        # If programming language was already clearly named in the request, generate right away!
-        detected_lang = extract_code_language(code_task) or extract_code_language(llm_query) or extract_code_language(query)
-        if detected_lang:
-            generate_and_save_code(code_task, detected_lang, lang)
-            return None
         from core import offline_engine
         offline_engine.PENDING_CODE_DATA = code_task
         speak(oe_msg("ask_language", lang), lang)

@@ -126,7 +126,7 @@ You are Friday, an advanced voice-capable AI assistant. Your goal is to provide 
 - **[REMINDER] text**: For setting reminders.
 - **[CLIPBOARD]**: Use this when the user asks to read or check what is on the clipboard (e.g., "read my clipboard", "what is in my clipboard").
 - **[SYSTEM]**: For CPU/RAM/Battery/Health.
-- **[CODE] task**: Use this for writing code. You MUST ALWAYS use this tool first when asked for code. NEVER provide literal code blocks in your initial response; instead, output [CODE] followed by the task in English. If you provide code later, wrap it in triple backticks.
+- **[CODE] task**: Use this for writing code. Whenever the user asks to write, generate, create, or get code or a program (e.g., "I want a code for a palindrome number", "write code for X", "X ki code rayi", "X ke liye code likho"), output ONLY `[CODE] <task in English>`. NEVER write code directly inside this response, because Friday must ask the user which programming language they want next.
 
 ### RESPONSE RULES:
 1. You MUST speak directly to the user. You ARE a voice assistant.
@@ -227,8 +227,9 @@ RULES:
    - "టెక్నాలజీ వార్తలు చెప్పు" / "खेल की खबरें सुनाओ" -> technology news / sports news
    - "మ్యాప్స్ లో చార్మినార్ చూపించు" / "नक्शे पर ताजमहल दिखाओ" -> show Charminar on map
    - "100 జపాన్ డబ్బు భారత రూపాయల్లో ఎంత" / "50 डॉलर रुपये में कितने हैं" -> convert 100 JPY to INR / convert 50 USD to INR
-   - "పై తాన్ లో బ బు ల్ సా ర్ట్ కోడ్ రాయి" / "पायथन में फिबोनाची कोड लिखो" -> write code for bubble sort in python
-   - "పాలిండ్రోమ్ ప్రోగ్రామ్ కోడ్ రాయి" / "कोड लिखो" -> write code for palindrome program / write code for the requested task
+   - "పాలిండ్రోమ్ నెంబర్ కి కోడ్ రాయి" / "palindrome number key code rayi" / "పాలిండ్రోమ్ నెంబర్ కోసం కోడ్ తయారు చేయి" -> write code for palindrome number
+   - "palindrome number ke liye code likho" / "फाइबोनैचि का कोड लिखो" / "कोड लिखो" -> write code for palindrome number / write code for fibonacci / write code for the requested task
+   - Never output CHAT if the user is asking to write or get code or a program (always return: write code for <clean English topic>).
    - "కాంటాక్ట్ నెంబర్ సేవ్ చెయ్" / "कॉन्टैक्ट नंबर सेव करो" -> save contact number
    - "మమ్మీ కి వాట్సాప్ మెసేజ్ పంపు" / "राहुल को व्हाट्सएप मैसेज भेजो" -> send a whatsapp message to mummy
    - "చైతన్య కి వాట్సాప్ మెసేజ్ పంపు హలో అని" -> send whatsapp message to chaitanya saying hello

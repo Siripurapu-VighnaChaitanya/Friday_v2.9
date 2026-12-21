@@ -589,6 +589,35 @@ def extract_code_language(text: str) -> str | None:
     return None
 
 
+def detect_code_request_task(raw_query: str) -> str | None:
+    """Extracts the coding topic from natural EN, TE/Tenglish, or HI/Hinglish code requests."""
+    q = normalize_command_text(raw_query)
+    if not q:
+        return None
+    # Guard: never hijack questions like "what is source code" or "కోడ్ అంటే ఏమిటి"
+    if re.match(r'^(?:what|why|how|who|when|where)\b', q) or any(m in q for m in ("గురించి", "అంటే ఏ", "अर्थ", "मतलब", "क्या है")):
+        return None
+
+    patterns = (
+        # English
+        r'^(?:please\s+)?(?:i\s+want|i\s+need|give\s+me|write|generate|create|make|build|show\s+me)\s+(?:a|the|some)?\s*(?:source\s+)?(?:code|program|script)\s+(?:for|to|of|about|on)\s+(.+)$',
+        r'^(?:write|generate|create|make)\s+(?:a|the)?\s*([a-z0-9\s+#.-]+?)\s+(?:code|program|script)$',
+        # Telugu & Tenglish (captures mixed 'palindrome number key code rayi', 'పాలిండ్రోమ్ నెంబర్ కి కోడ్ రాయండి')
+        r'^(.+?)\s+(?:ki|key|ku|kosam|కి|కు|కోసం)\s+(?:code|program|కోడ్|ప్రోగ్రామ్)\s+(?:rayi|raayi|rayandi|rayu|rasi\s+ivvu|cheyi|ivvu|రాయి|రాయ్|రాయండి|రాసి\s+ఇవ్వు|తయారు\s+చేయి|చేయి|ఇవ్వు)$',
+        r'^(.+?)\s+(?:code|program|కోడ్|ప్రోగ్రామ్)\s+(?:rayi|raayi|rayandi|rayu|rasi\s+ivvu|తయారు\s+చేయి|రాయి|రాయ్|రాయండి)$',
+        # Hindi & Hinglish (captures mixed 'palindrome number ke liye code likho', 'फाइबोनैचि का कोड लिखो')
+        r'^(.+?)\s+(?:ke\s+liye|ki|ka|के\s+लिए|की|का)\s+(?:code|program|कोड|प्रोग्राम)\s+(?:likho|likhiye|likh\s+do|banao|bana\s+do|do|लिखो|लिखिए|बनाओ|तैयार\s+करो)$',
+        r'^(.+?)\s+(?:code|program|कोड|प्रोग्राम)\s+(?:likho|likhiye|likh\s+do|banao|bana\s+do|लिखो|लिखिए|बनाओ|तैयार\s+करो)$',
+    )
+    for pat in patterns:
+        m = re.match(pat, q, re.IGNORECASE)
+        if m:
+            task = m.group(1).strip(" .?!,-")
+            if task and len(task) >= 2:
+                return task
+    return None
+
+
 def generate_and_save_code(task: str, language: str, lang: str) -> bool:
     """Generates clean compilable code via Groq with retry guard and saves a non-empty PDF to Desktop."""
     from controllers.code_controller import save_code_as_pdf, _clean_code
@@ -914,6 +943,19 @@ def offline_response(query, lang="en"):
     _en_wa_draft = re.match(r'^(?:send (?:a )?whatsapp message to|message)\s+(.+?)(?:\s+on whatsapp)?$', q_cmd)
     if _en_wa_draft and "whatsapp" in q_cmd:
         speak(start_whatsapp_dictation(_en_wa_draft.group(1).strip(), "en"), "en")
+        return True
+
+    # ----- DIRECT CODE REQUEST (EN / TE / Tenglish / HI / Hinglish -> ALWAYS ask language) -----
+    _direct_code_task = detect_code_request_task(q)
+    if _direct_code_task:
+        clean_task = _direct_code_task
+        if re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', clean_task):
+            from core.groq_engine import normalize_to_english_command
+            norm_task = normalize_to_english_command(f"write code for {clean_task}", lang if lang in ("te", "hi") else "te")
+            if norm_task and norm_task != "CHAT" and not re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', norm_task):
+                clean_task = norm_task
+        PENDING_CODE_DATA = clean_task
+        speak(msg("ask_language", lang), lang)
         return True
 
     # ----- IDENTITY / CREATOR -----
