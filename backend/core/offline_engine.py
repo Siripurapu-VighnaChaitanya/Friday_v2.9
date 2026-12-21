@@ -790,16 +790,23 @@ def offline_response(query, lang="en"):
             PENDING_CODE_DATA = None
             speak(msg("cancel", lang), lang)
             return True
-        # 1. Normalize Language Name
-        language_raw = q.strip().lower()
+        # 1. Normalize Language Name (EN / TE / HI)
+        language_raw = normalize_command_text(q)
         lang_map = {
-            "పైథాన్": "python", "python": "python",
-            "జావా": "java", "java": "java",
-            "సి ప్లస్ ప్లస్": "cpp", "c plus plus": "cpp", "c++": "cpp",
-            "సి": "c", "c": "c",
-            "పిహెచ్ పి": "php", "php": "php",
-            "జావా స్క్రిప్ట్": "javascript", "javascript": "javascript", "js": "javascript",
-            "హెచ్టిఎమ్ఎల్": "html", "html": "html"
+            # English
+            "python": "python", "java": "java", "cpp": "cpp", "c plus plus": "cpp",
+            "c++": "cpp", "c": "c", "php": "php", "javascript": "javascript", "js": "javascript",
+            "html": "html",
+            # Telugu
+            "పైథాన్": "python", "పైతాన్": "python", "జావా": "java",
+            "సి ప్లస్ ప్లస్": "cpp", "సి": "c", "పిహెచ్ పి": "php", "పిహెచ్‌పి": "php",
+            "జావా స్క్రిప్ట్": "javascript", "జావాస్క్రిప్ట్": "javascript",
+            "హెచ్టిఎమ్ఎల్": "html", "హెచ్టిఎంఎల్": "html",
+            # Hindi
+            "पायथन": "python", "पाइथन": "python", "जावा": "java",
+            "सी प्लस प्लस": "cpp", "सी": "c", "पीएचपी": "php",
+            "जावा स्क्रिप्ट": "javascript", "जावास्क्रिप्ट": "javascript",
+            "एचटीएमएल": "html",
         }
         
         language = lang_map.get(language_raw, language_raw)
@@ -861,27 +868,93 @@ def offline_response(query, lang="en"):
         return True
 
 
+    # Use normalized command text for reliable EN/TE/HI matching across ALL features
+    q_cmd = normalize_command_text(q)
+
+    # ----- WHATSAPP REJECT / END CALL (TE / HI / EN zero-token fast path) -----
+    _wa_reject_phrases = (
+        "reject whatsapp call", "decline whatsapp call", "end whatsapp call",
+        "hang up whatsapp", "reject call", "decline call", "end call", "cancel call",
+        "వాట్సాప్ కాల్ కట్ చేయి", "కాల్ కట్ చేయి", "రిజెక్ట్ కాల్", "కాల్ రిజెక్ట్ చేయి", "వాట్సాప్ కాల్ రిజెక్ట్ చేయి",
+        "व्हाट्सएप कॉल रिजेक्ट करो", "व्हाट्सएप कॉल कट करो", "कॉल कट करो", "कॉल रिजेक्ट करो",
+    )
+    if any(p in q_cmd for p in _wa_reject_phrases):
+        from controllers.whatsapp_controller import reject_call
+        speak(_localize_tool_result(reject_call(), lang), lang)
+        return True
+
+    # ----- WHATSAPP VIDEO / VOICE CALL (TE / HI zero-token fast path) -----
+    _wa_video_match = (
+        re.match(r'^(.+?)\s+కి\s+వాట్సాప్\s+వీడియో\s+కాల్\s+చేయి$', q_cmd)
+        or re.match(r'^(.+?)\s+को\s+व्हाट्सएप\s+वीडियो\s+कॉल\s+करो$', q_cmd)
+    )
+    if _wa_video_match:
+        from controllers.whatsapp_controller import make_whatsapp_call
+        target = _wa_video_match.group(1).strip()
+        speak(_localize_tool_result(make_whatsapp_call(target, video=True), lang), lang)
+        return True
+
+    _wa_voice_match = (
+        re.match(r'^(.+?)\s+కి\s+వాట్సాప్\s+కాల్\s+చేయి$', q_cmd)
+        or re.match(r'^(.+?)\s+को\s+व्हाट्सएप\s+कॉल\s+करो$', q_cmd)
+    )
+    if _wa_voice_match:
+        from controllers.whatsapp_controller import make_whatsapp_call
+        target = _wa_voice_match.group(1).strip()
+        speak(_localize_tool_result(make_whatsapp_call(target, video=False), lang), lang)
+        return True
+
+    # ----- WHATSAPP MESSAGE ONE-SHOT & DRAFT START (TE / HI zero-token fast path) -----
+    _wa_oneshot_match = (
+        re.match(r'^(.+?)\s+కి\s+వాట్సాప్\s+మెసేజ్\s+పంపు\s+(.+?)(?:\s+అని)?$', q_cmd)
+        or re.match(r'^(.+?)\s+को\s+व्हाट्सएप\s+मैसेज\s+भेजो\s+(.+)$', q_cmd)
+    )
+    if _wa_oneshot_match:
+        from controllers.whatsapp_controller import send_whatsapp_message
+        target, body = _wa_oneshot_match.group(1).strip(), _wa_oneshot_match.group(2).strip()
+        speak(_localize_tool_result(send_whatsapp_message(target, body), lang), lang)
+        return True
+
+    _wa_draft_match = (
+        re.match(r'^(.+?)\s+కి\s+వాట్సాప్\s+మెసేజ్\s+పంపు$', q_cmd)
+        or re.match(r'^(.+?)\s+को\s+व्हाट्सएप\s+मैसेज\s+भेजो$', q_cmd)
+    )
+    if _wa_draft_match:
+        target = _wa_draft_match.group(1).strip()
+        speak(start_whatsapp_dictation(target, lang), lang)
+        return True
+
     # ----- IDENTITY / CREATOR -----
-    creator_keywords = ["who invented you", "who discovered you", "who created you", "who made you", "నిన్ను ఎవరు కనిపెట్టారు", "నిన్ను ఎవరు సృష్టించారు", "तुम्हें किसने बनाया", "तुम्हें किसने खोजा"]
-    if any(word in q for word in creator_keywords):
+    creator_keywords = (
+        "who invented you", "who discovered you", "who created you", "who made you",
+        "నిన్ను ఎవరు కనిపెట్టారు", "నిన్ను ఎవరు సృష్టించారు", "నిన్ను ఎవరు తయారు చేశారు",
+        "నిన్ను ఎవరు చేశారు", "నీ క్రియేటర్ ఎవరు",
+        "तुम्हें किसने बनाया", "तुम्हें किसने खोजा", "तुम्हें किसने तैयार किया",
+        "तुम्हारा क्रिएटर कौन है", "आप को किसने बनाया", "आपको किसने बनाया",
+    )
+    if any(word in q_cmd for word in creator_keywords):
         speak(msg("creator", lang), lang)
         return True
 
-    identity_keywords = ["who are you", "what are you", "what is your name", "నీవు ఎవరివి", "నువ్వు ఎవరు", "నీ పేరు ఏమిటి", "तुम कौन हो", "आप कौन हैं", "तुम्हारा नाम क्या है"]
-    if any(word in q for word in identity_keywords) and "how are you" not in q:
+    identity_keywords = (
+        "who are you", "what are you", "what is your name",
+        "నీవు ఎవరివి", "నువ్వు ఎవరు", "నీ పేరు ఏమిటి", "నీ పేరేంటి", "మీ పేరు ఏమిటి", "నీ పేరు ఏంటి",
+        "तुम कौन हो", "आप कौन हैं", "आप कौन हो", "तुम्हारा नाम क्या है", "आपका नाम क्या है",
+    )
+    if any(word in q_cmd for word in identity_keywords) and "how are you" not in q_cmd:
         speak(msg("identity", lang), lang)
         return True
 
     # ----- TIME / DATE / DAY -----
-    if any(word in q for word in ["time", "సమయం", "समय", "టైమ్", "టైం"]):
+    if any(word in q_cmd for word in ("time", "సమయం", "టైమ్", "టైం", "समय", "टाइम")):
         speak(msg("time", lang, value=now.strftime("%I:%M %p")), lang)
         return True
 
-    if "date" in q or "తేదీ" in q or "तारीख" in q:
+    if any(word in q_cmd for word in ("date", "తేదీ", "తేది", "డేట్", "तारीख", "डेट")):
         speak(msg("date", lang, value=now.strftime("%d %B %Y")), lang)
         return True
 
-    if any(word in q for word in ["what day", "ఏ వారం", "कौन सा दिन"]) and "weather" not in q and "వాతావరణం" not in q:
+    if any(word in q_cmd for word in ("what day", "ఏ వారం", "ఏం వారం", "ఈ రోజు ఏ వారం", "कौन सा दिन", "कौन सा वार", "आज क्या दिन")) and "weather" not in q_cmd and "వాతావరణం" not in q_cmd:
         speak(msg("day", lang, value=now.strftime("%A")), lang)
         return True
 
@@ -890,15 +963,16 @@ def offline_response(query, lang="en"):
     from controllers.alarm_controller import parse_time, set_windows_alarm
 
     TELUGU_NUMS = {
-        "సున్న": "0", "ఒకటి": "1", "రెండు": "2", "మూడు": "3",
-        "నాలుగు": "4", "అయిదు": "5", "ఆరు": "6", "ఏడు": "7",
-        "ఎనిమిది": "8", "తొమ్మిది": "9", "పది": "10", "పదకొండు": "11",
-        "పన్నెండు": "12"
+        "సున్నా": "0", "సున్న": "0", "పదకొండు": "11", "పన్నెండు": "12",
+        "ఒకటి": "1", "రెండు": "2", "మూడు": "3", "నాలుగు": "4",
+        "అయిదు": "5", "ఐదు": "5", "ఆరు": "6", "ఏడు": "7",
+        "ఎనిమిది": "8", "తొమ్మిది": "9", "పది": "10",
     }
     HINDI_NUMS = {
-        "शून्य": "0", "एक": "1", "दो": "2", "तीन": "3", "चार": "4",
-        "पाँच": "5", "छह": "6", "सात": "7", "आठ": "8", "नौ": "9",
-        "दस": "10", "ग्यारह": "11", "बारह": "12"
+        "ग्यारह": "11", "बारह": "12", "शून्य": "0", "जीरो": "0",
+        "एक": "1", "दो": "2", "तीन": "3", "चार": "4",
+        "पाँच": "5", "पांच": "5", "छह": "6", "छः": "6", "छे": "6",
+        "सात": "7", "आठ": "8", "नौ": "9", "दस": "10",
     }
 
     def normalize_to_digits(text, num_map):
@@ -906,18 +980,18 @@ def offline_response(query, lang="en"):
             text = text.replace(word, digit)
         return text
 
-    alarm_keywords = [
+    alarm_keywords = (
         "alarm", "wake me up", "wake me",
         "అలారం", "నన్ను లేపు", "లేపు", "నిద్ర లేపు",
         "अलार्म", "उठाओ", "जगाओ"
-    ]
+    )
 
-    if any(k in q for k in alarm_keywords):
-        norm_q = q
+    if any(k in q_cmd for k in alarm_keywords):
+        norm_q = q_cmd
         if lang == "te":
-            norm_q = normalize_to_digits(q, TELUGU_NUMS)
+            norm_q = normalize_to_digits(norm_q, TELUGU_NUMS)
         elif lang == "hi":
-            norm_q = normalize_to_digits(q, HINDI_NUMS)
+            norm_q = normalize_to_digits(norm_q, HINDI_NUMS)
             
         h, m, ap = parse_time(norm_q)
         if h:
@@ -926,30 +1000,25 @@ def offline_response(query, lang="en"):
     if alarm_time_str:
         setting_msg = {
             "en": f"Setting an alarm for {alarm_time_str}.",
-            "te": f"{alarm_time_str} కి అలారం సెట్ చేస్తున్నాను.",
-            "hi": f"{alarm_time_str} के लिए अलार्म सेट कर रहा हूँ।"
+            "te": f"{alarm_time_str} కి అలారం సెట్ చేస్తున్నాను సార్.",
+            "hi": f"{alarm_time_str} के लिए अलार्म सेट कर रहा हूँ सर।"
         }
         speak(setting_msg.get(lang, setting_msg["en"]), lang)
         result_msg = set_windows_alarm(alarm_time_str)
-        # Translate result message if needed
         done_msg = {
             "en": result_msg,
-            "te": f"అలారం సెట్ అయింది: {alarm_time_str}",
-            "hi": f"अलार्म सेट हो गया: {alarm_time_str}"
+            "te": f"అలారం సెట్ అయింది: {alarm_time_str} సార్.",
+            "hi": f"अलार्म सेट हो गया: {alarm_time_str} सर।"
         }
         speak(done_msg.get(lang, result_msg), lang)
         return True
 
     # ----- SCREENSHOT -----
-    if "screenshot" in q or "స్క్రీన్" in q or "स्क्रीनशॉट" in q:
+    if any(w in q_cmd for w in ("screenshot", "screen shot", "స్క్రీన్ షాట్", "స్క్రీన్", "स्क्रीन शॉट")):
         img = ImageGrab.grab()
         img.save(f"screenshot_{now.strftime('%H%M%S')}.png")
         speak(msg("screenshot", lang), lang)
         return True
-
-
-    # Use normalized command text for reliable EN/TE/HI matching
-    q_cmd = normalize_command_text(q)
 
     # ----- OPEN WEBSITE / APP (EN / TE / HI word orders) -----
     website_keywords = ("website", "వెబ్సైట్", "वेबसाइट")

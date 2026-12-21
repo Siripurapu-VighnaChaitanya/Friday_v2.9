@@ -17,15 +17,15 @@ def choose_language():
 
         print("Language heard:", lang)
 
-        if "english" in lang:
+        if "english" in lang or "ఇంగ్లీష్" in lang or "इंग्लिश" in lang:
             speak("English selected")
             return "en"
 
-        if "telugu" in lang:
+        if "telugu" in lang or "తెలుగు" in lang:
             speak("తెలుగు ఎంచుకోబడింది", "te") # Telugu selected
             return "te"
             
-        if "hindi" in lang:
+        if "hindi" in lang or "हिंदी" in lang or "हिन्दी" in lang:
             speak("हिंदी चुनी गई", "hi") # Hindi selected
             return "hi"
 
