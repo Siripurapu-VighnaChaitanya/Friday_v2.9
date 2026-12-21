@@ -30,69 +30,14 @@ def main_loop():
     # Give the 3D model an extra second to render smoothly before speaking
     time.sleep(1.5)
 
-    speak("Friday is running. Say hello friday to wake me up.")
+    # TEST MODE (improve-languages-and-lipsync branch only): skip wake word & passcode, go straight to language choice
+    speak("Language test mode ready. Please choose English, Telugu, or Hindi.")
     wait_for_speech()
 
     while True:
 
         # ============== IDLE MODE ==============
         if not ACTIVE:
-            print("Listening for wake word...")
-            wake_detected = listen_for_wake_word()
-
-            if not wake_detected:
-                time.sleep(0.5) # Stability pause
-                continue
-            print("Wake word detected")
-
-            speak("Hello Chaitanya")
-            
-            # 🛡️ SECURITY CHECK
-            authenticated = False
-            attempts = 3
-            
-            speak("Please say the secret code.") # Initial prompt
- 
-            while attempts > 0:
-                wait_for_speech()
-                secret_code = listen_for_command("en") 
-                
-                if not secret_code:
-                    # If silent or echo-filtered, keep listening WITHOUT speaking.
-                    # This breaks the "echo feedback loop".
-                    continue
-                    
-                print(f"Code received: {secret_code}")
-                
-                # Clean the code: remove spaces and leading/trailing noise
-                clean_code = secret_code.replace(" ", "").strip()
-                
-                # Logic to handle "0010" variations strictly
-                valid_patterns = [
-                    "0010", "zerozeroonezero", "doublezeroonezero", 
-                    "zerozeroten", "00ten", "oo10", "doublezeroone", 
-                    "zerozeroone", "001", "ooone", "oooneten"
-                ]
-                
-                # Use exact matching to ensure "00011" or "001023" doesn't pass
-                if clean_code in valid_patterns:
-                    authenticated = True
-                    break
-                else:
-                    attempts -= 1
-                    if attempts > 0:
-                        speak(f"Wrong code. {attempts} attempts left. Please try again.")
-            
-            if not authenticated:
-                speak("Access denied. Going back to sleep.")
-                ACTIVE = False
-                reset_wake_lock()
-                continue
-                
-            speak("Access granted, sir.")
-            # Added a small delay after "Access granted" to clear audio buffer
-            time.sleep(0.4)
-
             LANGUAGE = choose_language()
             ACTIVE = True
             ready_msg = {
