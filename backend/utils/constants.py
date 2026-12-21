@@ -240,6 +240,7 @@ EXIT_WORDS = [
     "goodbye friday",
     "good night friday",
     "sleep now",
+    "exit friday",
     "exit",
     "bye friday",
     "goodbye",
@@ -247,13 +248,25 @@ EXIT_WORDS = [
 
     # Telugu
     "వెళ్ళు",
+    "వెళ్ళిపో",
     "నిద్ర",
+    "నిద్రపో",
+    "నిద్ర పో",
     "గుడ్ నైట్",
+    "గుడ్ నైట్ ఫ్రైడే",
+    "గుడ్ బై ఫ్రైడే",
+    "సెలవు ఫ్రైడే",
+    "బై ఫ్రైడే",
     "ముగించు",
 
     # Hindi
     "सो जाओ",
+    "अब सो जाओ",
     "गुड नाइट",
+    "गुड नाइट फ्राइडे",
+    "अलविदा फ्राइडे",
+    "गुड बाय फ्राइडे",
+    "बाय फ्राइडे",
     "बंद हो जाओ",
 ]
 
@@ -264,6 +277,17 @@ QUESTION_STARTERS = {
     "ఏమిటి", "ఎందుకు", "ఎలా", "ఎవరు", "ఎక్కడ", "ఎప్పుడు",
     "क्या", "क्यों", "कैसे", "कौन", "कहाँ", "कब"
 }
+# SOV languages (Telugu/Hindi) place interrogatives at end/middle of the sentence
+_SOV_QUESTION_MARKERS = (
+    "ఏమిటి", "ఎందుకు", "ఎలా", "గురించి", "అంటే ఏ",
+    "क्या", "क्यों", "कैसे", "मतलब", "बारे में",
+)
+
+def _has_question_intent(text: str) -> bool:
+    words = text.split()
+    if words and words[0] in QUESTION_STARTERS:
+        return True
+    return any(marker in text for marker in _SOV_QUESTION_MARKERS)
 
 def is_stop_command(text: str) -> bool:
     """Detects if an utterance is an intentional Hard Stop command."""
@@ -273,9 +297,7 @@ def is_stop_command(text: str) -> bool:
     # Exact match (allow standalone "बंद करो" to stop speech, never hijack "क्रोम बंद करो")
     if t == "बंद करो" or any(phrase == t for phrase in STOP_WORDS):
         return True
-    # If starting with a question word, it's a general query (e.g. 'what is bus stop')
-    words = t.split()
-    if words and words[0] in QUESTION_STARTERS:
+    if _has_question_intent(t):
         return False
     # Short commands starting or ending with a stop phrase
     if any(t.startswith(phrase + " ") or t.endswith(" " + phrase) for phrase in STOP_WORDS):
@@ -290,8 +312,7 @@ def is_cancel_command(text: str) -> bool:
     # Exact match
     if any(phrase == t for phrase in CANCEL_WORDS):
         return True
-    words = t.split()
-    if words and words[0] in QUESTION_STARTERS:
+    if _has_question_intent(t):
         return False
     if any(t.startswith(phrase + " ") or t.endswith(" " + phrase) for phrase in CANCEL_WORDS):
         return True
@@ -304,6 +325,8 @@ def is_exit_command(text: str) -> bool:
     t = normalize_command_text(text)
     if any(phrase == t for phrase in EXIT_WORDS):
         return True
+    if _has_question_intent(t):
+        return False
     if any(t.startswith(phrase + " ") or t.endswith(" " + phrase) for phrase in EXIT_WORDS):
         return True
     return False

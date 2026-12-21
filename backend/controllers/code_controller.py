@@ -77,8 +77,11 @@ class CodePDF(FPDF):
         self.set_xy(8, 17)
         self.set_font("helvetica", "", 7)
         self.set_text_color(140, 150, 170)
-        task_text = _latin(self.task[:110] + ("…" if len(self.task) > 110 else ""))
-        self.cell(160, 5, task_text)
+        task_clean = self.task[:110] + ("..." if len(self.task) > 110 else "")
+        latin_task = _latin(task_clean)
+        if latin_task.count("?") > max(3, len(latin_task) // 4):
+            latin_task = f"{self.language.upper()} Code Generation"
+        self.cell(160, 5, latin_task)
 
         self.ln(16)   # gap below header
 

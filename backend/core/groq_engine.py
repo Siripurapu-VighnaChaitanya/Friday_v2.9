@@ -1,4 +1,5 @@
 import re
+import time
 import requests
 import datetime
 from utils.config import GROQ_API_KEY
@@ -6,6 +7,88 @@ from utils.config import GROQ_API_KEY
 # ================== CONFIG ==================
 # Using Groq's insanely fast cloud endpoint instead of local Ollama
 GROQ_API_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+PRIMARY_MODEL = "openai/gpt-oss-120b"
+FALLBACK_MODELS = [
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+]
+_MODEL_COOLDOWNS: dict[str, float] = {}
+
+
+def _available_models(prefer_fast: bool = False) -> list[str]:
+    now = time.time()
+    chain = [FALLBACK_MODELS[0], PRIMARY_MODEL, FALLBACK_MODELS[1]] if prefer_fast else [PRIMARY_MODEL, *FALLBACK_MODELS]
+    active = [m for m in chain if _MODEL_COOLDOWNS.get(m, 0) <= now]
+    if not active:
+        active = sorted(chain, key=lambda m: _MODEL_COOLDOWNS.get(m, 0))
+    return active
+
+
+def _set_cooldown(model: str, seconds: float = 40.0):
+    _MODEL_COOLDOWNS[model] = time.time() + max(5.0, seconds)
+
+
+def call_groq_chat(messages: list, max_tokens: int = 500, temperature: float = 0.1, prefer_fast: bool = False, timeout: int = 20) -> str | None:
+    """
+    Calls Groq with automatic model fallback (`120b` <-> `20b` <-> `qwen3.8-27b`),
+    `reasoning_effort="low"` for gpt-oss models, and rate-limit cooldown handling.
+    """
+    if not GROQ_API_KEY:
+        print("[Groq] GROQ_API_KEY missing.")
+        return None
+
+    headers = {
+        "Authorization": f"Bearer {GROQ_API_KEY}",
+        "Content-Type": "application/json",
+    }
+
+    for model in _available_models(prefer_fast=prefer_fast):
+        try:
+            body = {
+                "model": model,
+                "messages": messages,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            }
+            if model.startswith("openai/gpt-oss"):
+                body["reasoning_effort"] = "low"
+
+            response = requests.post(
+                GROQ_API_URL,
+                headers=headers,
+                json=body,
+                timeout=timeout,
+            )
+
+            if response.status_code == 200:
+                content = response.json().get("choices", [{}])[0].get("message", {}).get("content", "").strip()
+                if content:
+                    return content
+                continue
+
+            if response.status_code == 429:
+                retry_after = response.headers.get("retry-after")
+                cooldown = float(retry_after) if retry_after and retry_after.replace(".", "", 1).isdigit() else 40.0
+                _set_cooldown(model, cooldown)
+                print(f"[Groq] Rate limited (429) on {model}, switching fallback...")
+                continue
+
+            if response.status_code in (404, 500, 502, 503):
+                _set_cooldown(model, 60.0)
+                print(f"[Groq] Model {model} returned {response.status_code}, switching fallback...")
+                continue
+
+            print(f"[Groq] API Error {response.status_code} on {model}: {response.text[:250]}")
+            break
+
+        except requests.Timeout:
+            _set_cooldown(model, 25.0)
+            print(f"[Groq] Timeout on {model}, switching fallback...")
+        except Exception as e:
+            print(f"[Groq] Exception on {model}: {e}")
+
+    return None
 
 # ================== MEMORY ==================
 CHAT_HISTORY = []
@@ -40,16 +123,17 @@ You are Friday, an advanced voice-capable AI assistant. Your goal is to provide 
 - **[MAPS] location**: Use this to find a location on a map.
 - **[CURRENCY] query**: Use this for converting currencies (e.g. "convert 50 USD to INR").
 - **[REMINDER] text**: For setting reminders.
+- **[CLIPBOARD]**: Use this when the user asks to read or check what is on the clipboard (e.g., "read my clipboard", "what is in my clipboard").
 - **[SYSTEM]**: For CPU/RAM/Battery/Health.
-- **[CODE] task**: Use this for writing code. You MUST ALWAYS use this tool first when asked for code. NEVER provide literal code blocks in your initial response; instead, output [CODE] followed by the task. If you provide code later, wrap it in triple backticks.
+- **[CODE] task**: Use this for writing code. You MUST ALWAYS use this tool first when asked for code. NEVER provide literal code blocks in your initial response; instead, output [CODE] followed by the task in English. If you provide code later, wrap it in triple backticks.
 
 ### RESPONSE RULES:
 1. You MUST speak directly to the user. You ARE a voice assistant.
 2. IMPORTANT: NEVER include code blocks in your spoken response. They must only be generated via the [CODE] tool flow.
-3. If you are using a tool like [VISION] or [WHATSAPP_CALL], output ONLY the tool tag or the tool tag plus a very short confirmation.
+3. If you are using a tool like [VISION], [CLIPBOARD], or [WHATSAPP_CALL], output ONLY the tool tag or the tool tag plus a very short confirmation.
 4. **CRITICAL: For ANY knowledge question (who is someone, what is something, explain a concept, etc.), answer DIRECTLY from your knowledge. Do NOT use [SEARCH]. Only use [SEARCH] if the user explicitly says "search" or "google it".**
 5. Keep answers concise: 1-3 sentences for voice delivery. End answers politely with "sir" (English), "సార్" (Telugu), or "सर" (Hindi).
-6. Format tool calls exactly: [WEATHER] city, [NEWS] category, [MAPS] location, [CURRENCY] query, [REMINDER] text, [SYSTEM], [CODE] task, [VISION], [SEARCH] query.
+6. Format tool calls strictly in English: [WEATHER] city, [NEWS] category, [MAPS] location, [CURRENCY] query, [SYSTEM], [CLIPBOARD], [CODE] task, [VISION], [SEARCH] query.
 7. CRITICAL VOICE RULE: NEVER use markdown formatting symbols like bold asterisks (**word**), italics (*word*), hashtags (#), or bullet stars (*) in your response, because your output is read aloud by Text-to-Speech. Output clean, conversational plain text only.
 """
 
@@ -89,31 +173,8 @@ def qwen_response(query, lang="en"):
             {"role": "user", "content": query}
         ]
 
-        # 2️⃣ CALL GROQ CLOUD API
-        headers = {
-            "Authorization": f"Bearer {GROQ_API_KEY}",
-            "Content-Type": "application/json"
-        }
-        
-        response = requests.post(
-            GROQ_API_URL,
-            headers=headers,
-            json={
-                "model": "openai/gpt-oss-120b",  # 🚀 120B model confirmed available on this Groq account
-                "messages": messages,
-                "temperature": 0.1,  # Precision
-                "max_tokens": 800    # Ensure full code blocks are generated
-            },
-            timeout=10  # Groq is ultra-fast, doesn't need 120s timeout!
-        )
-        
-        if response.status_code == 200:
-            # Groq uses standard OpenAI response format
-            reply = response.json().get("choices", [{}])[0].get("message", {}).get("content", "").strip()
-        else:
-            print(f"Groq API Error: {response.status_code} - {response.text}")
-            return None
-
+        # 2️⃣ CALL GROQ CLOUD API WITH MODEL FALLBACK
+        reply = call_groq_chat(messages, max_tokens=800, temperature=0.1, prefer_fast=False, timeout=20)
         if not reply:
             return None
 
@@ -132,3 +193,136 @@ def qwen_response(query, lang="en"):
     except Exception as e:
         print(f"LLM Error: {e}")
         return None
+
+
+_NORMALIZER_SYSTEM_PROMPT = """
+You convert a Telugu or Hindi spoken user utterance for a voice assistant named Friday into ONE canonical English command, OR output literally CHAT if it is a general-knowledge question or casual conversation.
+
+RULES:
+1. Output ONLY the single-line English command OR the exact word CHAT. No quotes, no explanations.
+2. Transliterate proper names (contacts, cities, places, websites, apps, programming languages) accurately into clean English spelling.
+3. Map actions to Friday's exact English command format:
+   - "నోట్ పాడ్ తెరువు" / "नोटपैड खोल दो" -> open notepad
+   - "సెట్టింగ్స్ ఓపెన్ చేయి" / "सेटिंग्स खोलो" -> open settings
+   - "క్రోమ్ క్లోజ్ చేయి" / "क्रोम बंद कर दो" -> close chrome
+   - "లింక్డిన్ వెబ్సైట్ ఓపెన్ చేయి" / "लिंक्डइन वेबसाइट खोलो" -> open linkedin website
+   - "యూట్యూబ్ వెబ్సైట్ క్లోజ్ చేయి" / "यूट्यूब वेबसाइट बंद करो" -> close youtube website
+   - "గూగుల్ లో ఏఐ గురించి సెర్చ్ చేయి" / "गूगल पर एआई सर्च करो" -> search for AI
+   - "రాత్రి ఏడు గంటలకు అలారం పెట్టు" / "शाम सात बजे अलार्म लगाओ" -> set alarm for 7:00 pm
+   - "వాల్యూమ్ 50 శాతం పెట్టు" / "वॉल्यूम 50 प्रतिशत करो" -> set volume to 50 percent
+   - "వాల్యూమ్ పెంచు" / "आवाज़ बढ़ाओ" -> increase volume
+   - "వాల్యూమ్ తగ్గించు" / "आवाज़ कम करो" -> decrease volume
+   - "వైఫై ఆన్ చేయి" / "वाईफाई चालू करो" -> wifi on
+   - "వైఫై ఆఫ్ చేయి" / "वाईफाई बंद कर दो" -> wifi off
+   - "బ్లూటూత్ ఓపెన్" / "ब्लूटूथ खोलो" -> bluetooth
+   - "హాట్ స్పాట్" / "हॉटस्पॉट" -> hotspot
+   - "స్క్రీన్ షాట్ తీయి" / "स्क्रीनशॉट लो" -> take a screenshot
+   - "సిస్టమ్ స్టేటస్" / "బ్యాటరీ ఎంత ఉంది" / "सिस्टम स्टेटस बताओ" -> system status
+   - "క్లిప్‌బోర్డ్ చదువు" / "क्लिपबोर्ड में क्या है" -> read my clipboard
+   - "నా స్క్రీన్ మీద ఏముంది" / "मेरी स्क्रीन पर क्या है" -> what is on my screen
+   - "గుంటూరు లో వాతావరణం ఎలా ఉంది" / "दिल्ली में मौसम कैसा है" -> what is the weather in Guntur
+   - "టెక్నాలజీ వార్తలు చెప్పు" / "खेल की खबरें सुनाओ" -> technology news / sports news
+   - "మ్యాప్స్ లో చార్మినార్ చూపించు" / "नक्शे पर ताजमहल दिखाओ" -> show Charminar on map
+   - "100 జపాన్ డబ్బు భారత రూపాయల్లో ఎంత" / "50 डॉलर रुपये में कितने हैं" -> convert 100 JPY to INR / convert 50 USD to INR
+   - "పైథాన్ లో బబుల్ సార్ట్ కోడ్ రాయి" / "पायथन में फिबोनाची कोड लिखो" -> write code for bubble sort in python
+   - "కోడ్ రాయి" / "कोड लिखो" -> write code for the requested task
+   - "కాంటాక్ట్ నెంబర్ సేవ్ చెయ్" / "कॉन्टैक्ट नंबर सेव करो" -> save contact number
+   - "చైతన్య కి వాట్సాప్ మెసేజ్ పంపు" / "राहुल को व्हाट्सएप मैसेज भेजो" -> send a whatsapp message to chaitanya
+   - "చైతన్య కి వాట్సాప్ మెసేజ్ పంపు హలో అని" -> send whatsapp message to chaitanya saying hello
+   - "చైతన్య కి వాట్సాప్ కాల్ చేయి" / "राहुल को व्हाट्सएप कॉल करो" -> call chaitanya on whatsapp
+   - "చైతన్య కి వాట్సాప్ వీడియో కాల్ చేయి" / "राहुल को व्हाट्सएप वीडियो कॉल करो" -> video call chaitanya on whatsapp
+   - "వాట్సాప్ కాల్ కట్ చేయి" / "कॉल कट करो" -> reject call
+   - "ఇప్పుడు సమయం ఎంత" / "अभी समय क्या हुआ है" -> what time is it
+   - "ఈ రోజు తేదీ ఎంత" / "आज तारीख क्या है" -> what is today's date
+   - "ఈ రోజు ఏ వారం" / "आज कौन सा दिन है" -> what day is it today
+   - "నువ్వు ఎవరు" / "तुम कौन हो" -> who are you
+   - "నిన్ను ఎవరు తయారు చేశారు" / "तुम्हें किसने बनाया" -> who created you
+   - "గుడ్ నైట్ ఫ్రైడే" / "వెళ్ళిపో" / "सो जाओ" / "अलविदा फ्राइडे" -> good night friday
+4. If it is a general question like "జీరో గ్రావిటీ అంటే ఏంటిది" or "महात्मा गांधी कौन थे" or "what is AI", output ONLY: CHAT
+""".strip()
+
+
+def normalize_to_english_command(query: str, lang: str) -> str:
+    """
+    Translates a Telugu/Hindi spoken command intent into a canonical English command
+    so the exact same Python controllers execute across EN/TE/HI.
+    Returns 'CHAT' if the query is general conversation/knowledge Q&A.
+    """
+    if lang == "en" or not query:
+        return query
+
+    lang_name = "Telugu" if lang == "te" else "Hindi"
+    messages = [
+        {"role": "system", "content": _NORMALIZER_SYSTEM_PROMPT},
+        {"role": "user", "content": f"Language: {lang_name}\nUtterance: {query}"},
+    ]
+    res = call_groq_chat(messages, max_tokens=90, temperature=0.0, prefer_fast=True, timeout=12)
+    if res:
+        cleaned = res.splitlines()[0].strip().strip('"\'`').strip()
+        if cleaned.upper() == "CHAT":
+            return "CHAT"
+        if cleaned:
+            print(f"[i18n Normalize ({lang})] '{query}' -> '{cleaned}'")
+            return cleaned
+
+    # Offline/rate-limit fallback to GoogleTranslator
+    try:
+        from deep_translator import GoogleTranslator
+        tr = GoogleTranslator(source="auto", target="en").translate(query)
+        if tr:
+            print(f"[i18n Fallback ({lang})] '{query}' -> '{tr}'")
+            return tr.strip()
+    except Exception:
+        pass
+    return query
+
+
+def translate_reply(text: str, lang: str) -> str:
+    """
+    Translates English controller/tool output into natural, polite spoken Telugu or Hindi.
+    Uses Groq fast model first with GoogleTranslator fallback.
+    """
+    if not text or lang not in ("te", "hi"):
+        return text
+
+    # Clean trailing "sir" cleanly before translating
+    has_eng_phrase = bool(re.search(r'\b[a-zA-Z]{2,}\s+[a-zA-Z]{2,}\b', text))
+    if lang == "te":
+        # If already Telugu script with no English phrase inside, just tidy trailing "sir"
+        if re.search(r'[\u0c00-\u0c7f]', text) and not has_eng_phrase:
+            return re.sub(r'[, ]+\bsir\b[.!?]*$', ' సార్.', text, flags=re.IGNORECASE)
+        target_name = "Telugu (తెలుగు)"
+        politeness = 'సార్'
+    else:
+        if re.search(r'[\u0900-\u097f]', text) and not has_eng_phrase:
+            return re.sub(r'[, ]+\bsir\b[.!?]*$', ' सर।', text, flags=re.IGNORECASE)
+        target_name = "Hindi (हिंदी Devanagari)"
+        politeness = 'सर'
+
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                f"Translate this assistant message cleanly into natural, polite spoken {target_name}. "
+                f"Keep numbers, times, percentages, app/site names, and currency codes clear. "
+                f"Replace English 'sir' with '{politeness}'. Output ONLY the translated plain text."
+            ),
+        },
+        {"role": "user", "content": text},
+    ]
+    translated = call_groq_chat(messages, max_tokens=240, temperature=0.1, prefer_fast=True, timeout=14)
+    if translated:
+        if lang == "te":
+            translated = re.sub(r'[, ]+\bsir\b[.!?]*$', ' సార్.', translated, flags=re.IGNORECASE)
+        else:
+            translated = re.sub(r'[, ]+\bsir\b[.!?]*$', ' सर।', translated, flags=re.IGNORECASE)
+        return translated.strip()
+
+    try:
+        from deep_translator import GoogleTranslator
+        tr = GoogleTranslator(source="en", target=lang).translate(text)
+        if tr:
+            return tr
+    except Exception:
+        pass
+    return text

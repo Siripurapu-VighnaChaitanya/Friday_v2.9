@@ -71,14 +71,15 @@ def listen_for_command(lang="en"):
 
     try:
         # ---- RECOGNITION ----
-        if lang == "te":
+        # Always use en-IN while saving a contact name/number so English names & digits match Firebase cleanly
+        if contact_mode:
+            text = recognizer.recognize_google(audio, language="en-IN").lower()
+        elif lang == "te":
             text = recognizer.recognize_google(audio, language="te-IN").lower()
         elif lang == "hi":
             text = recognizer.recognize_google(audio, language="hi-IN").lower()
         else:
-            # Use en-IN during contact name/number dictation for better Indian single-word name accuracy
-            stt_locale = "en-IN" if contact_mode else "en-US"
-            text = recognizer.recognize_google(audio, language=stt_locale).lower()
+            text = recognizer.recognize_google(audio, language="en-US").lower()
 
         # Reject noise artifacts (less than 2 chars is not a real command)
         if not text or len(text.strip()) < 2:

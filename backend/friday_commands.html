@@ -437,7 +437,7 @@
         <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">వైఫై ఆన్ చేయి</span><span class="cmd-ex">వైఫై ఆఫ్ చేయి</span></div></div>
         <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">वाईफाई चालू करो</span><span class="cmd-ex">वाईफाई बंद करो</span></div></div>
       </div>
-      <div class="note"><strong>Safety Lock:</strong> Turning WiFi <strong>OFF</strong> triggers a confirmation prompt to prevent accidentally dropping your active connection. WiFi ON executes immediately.</div>
+      <div class="note"><strong>Safety Lock &amp; Windows Permission:</strong> Turning WiFi <strong>OFF</strong> triggers a confirmation prompt to prevent accidentally dropping your active connection. Turning Windows WiFi on/off via <code>netsh</code> requires running Friday in an <strong>Administrator</strong> terminal; otherwise Friday reports the permission requirement cleanly.</div>
     </div>
     <div class="cmd-card">
       <div class="cmd-card-header"><span class="cmd-label green">Bluetooth &amp; Mobile Hotspot</span><span class="cmd-desc">Directly launches Windows settings pages</span></div>
@@ -467,6 +467,8 @@
       <div class="cmd-card-header"><span class="cmd-label green">Hardware System Metrics</span><span class="cmd-desc">Reports local hardware diagnostics</span></div>
       <div class="cmd-rows">
         <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">system status</span><span class="cmd-ex">how is my CPU</span><span class="cmd-ex">check battery</span><span class="cmd-ex">RAM usage</span></div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">సిస్టమ్ స్టేటస్</span><span class="cmd-ex">బ్యాటరీ ఎంత ఉంది</span></div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">सिस्टम स्टेटस बताओ</span><span class="cmd-ex">बैटरी कितनी है</span></div></div>
       </div>
     </div>
   </div>
@@ -567,7 +569,7 @@
           </tbody>
         </table>
       </div>
-      <div class="note"><strong>Better Single-Word Name Recognition:</strong> While saving a contact, Friday automatically uses Indian English speech recognition with a more patient pause timer, so single-word names like <em>"Chaitanya"</em> or <em>"Amma"</em> are heard clearly alongside multi-word names like <em>"Chaitanya school friend"</em>. You can also speak numbers in parts or say words like <em>"double nine"</em> and <em>"triple zero"</em>.</div>
+      <div class="note"><strong>Better Single-Word &amp; Cross-Language Recognition:</strong> While saving a contact in English, Telugu, or Hindi mode, Friday automatically uses Indian English (<code>en-IN</code>) speech recognition with a patient pause timer so names like <em>"Chaitanya"</em> or <em>"Balu NEC Friend"</em> are saved accurately in English script. You can control it with either English phrases (<code>read contact name</code>, <code>save contact name</code>, <code>save contact number</code>) or your selected language (<code>కాంటాక్ట్ పేరు సేవ్ చేయి</code>, <code>कॉन्टैक्ट नाम सेव करो</code>), and speak digits in parts including <em>"double nine"</em> / <em>"triple zero"</em>.</div>
     </div>
 
     <div class="cmd-card">
@@ -680,6 +682,7 @@
         <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">నా స్క్రీన్ మీద ఏముంది</span><span class="cmd-ex">నా స్క్రీన్ ని వివరించు</span></div></div>
         <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">मेरी स्क्रीन पर क्या है</span><span class="cmd-ex">मेरी स्क्रीन का वर्णन करो</span></div></div>
       </div>
+      <div class="note"><strong>Local Requirement:</strong> Screen Vision uses local <strong>Ollama</strong> running the <code>moondream</code> vision model on your PC. If Ollama is not running yet, Friday notifies you cleanly instead of crashing.</div>
     </div>
     <div class="cmd-card">
       <div class="cmd-card-header"><span class="cmd-label green">Read System Clipboard</span><span class="cmd-desc">Extracts text copied to your local clipboard</span></div>

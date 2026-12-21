@@ -74,6 +74,12 @@ def _normalize_site_name(raw_query: str) -> str:
     return query
 
 
+def is_known_website(raw_query: str) -> bool:
+    """Returns True when the spoken target maps to a known site or domain name."""
+    site = _normalize_site_name(raw_query)
+    return bool(site in WEBSITE_MAP or ("." in site and " " not in site))
+
+
 def open_website(query: str) -> bool:
     """
     Opens a website in Chrome.

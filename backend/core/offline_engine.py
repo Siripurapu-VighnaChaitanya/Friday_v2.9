@@ -38,69 +38,89 @@ _NAME_SAVE_EXACT = {
     "save contact name", "save the contact name", "save name", "confirm contact name",
     "confirm name", "contact name done",
     "కాంటాక్ట్ పేరు సేవ్ చేయి", "పేరు సేవ్ చేయి",
+    "contact peru save cheyi", "contact peru save chey", "peru save cheyi", "peru save chey",
     "कॉन्टैक्ट नाम सेव करो", "नाम सेव करो",
+    "contact naam save karo", "naam save karo", "contact name save karo",
 }
 _NAME_SAVE_TRAILING_RE = re.compile(
-    r'\s+(?:save the contact name|save contact name|confirm contact name|save name|confirm name|కాంటాక్ట్ పేరు సేవ్ చేయి|పేరు సేవ్ చేయి|कॉन्टैक्ट नाम सेव करो|नाम सेव करो)$',
+    r'\s+(?:save the contact name|save contact name|confirm contact name|save name|confirm name|కాంటాక్ట్ పేరు సేవ్ చేయి|పేరు సేవ్ చేయి|contact peru save chey[i]?|peru save chey[i]?|कॉन्टैक्ट नाम सेव करो|नाम सेव करो|contact naam save karo|naam save karo)$',
     re.IGNORECASE,
 )
 _NAME_READ_WORDS = {
     "read contact name", "read the contact name", "read name", "repeat contact name", "repeat name",
     "కాంటాక్ట్ పేరు చదువు", "పేరు చదువు",
+    "contact peru chaduvu", "peru chaduvu", "contact peru read",
     "कॉन्टैक्ट नाम पढ़ो", "नाम पढ़ो",
+    "contact naam padho", "naam padho", "contact name padho",
 }
 _NAME_UNDO_WORDS = {
     "undo contact name", "undo the contact name", "undo name", "remove last word",
     "delete last word", "undo last word",
     "కాంటాక్ట్ పేరు అండూ", "పేరు అండూ", "చివరి పదం తొలగించు",
+    "contact peru undo", "peru undo",
     "कॉन्टैक्ट नाम अंडू", "नाम अंडू", "आखिरी शब्द हटाओ",
+    "contact naam undo", "naam undo",
 }
 _NAME_CLEAR_WORDS = {
     "clear contact name", "clear the contact name", "clear name", "reset contact name",
     "reset name", "delete contact name",
     "కాంటాక్ట్ పేరు క్లియర్ చేయి", "పేరు క్లియర్ చేయి",
+    "contact peru clear cheyi", "contact peru clear chey", "peru clear cheyi",
     "कॉन्टैक्ट नाम क्लियर करो", "कॉन्टैक्ट नाम साफ करो", "नाम साफ करो",
+    "contact naam clear karo", "contact naam saaf karo", "naam saaf karo",
 }
 _NAME_CANCEL_WORDS = {
     "cancel contact name", "cancel the contact name", "cancel contact", "cancel saving contact",
     "cancel saving", "cancel name",
     "కాంటాక్ట్ పేరు క్యాన్సల్ చేయి", "కాంటాక్ట్ క్యాన్సల్ చేయి", "కాంటాక్ట్ రద్దు చేయి",
+    "contact peru cancel cheyi", "contact peru cancel chey", "contact cancel cheyi",
     "कॉन्टैक्ट नाम कैंसिल करो", "कॉन्टैक्ट कैंसिल करो", "कॉन्टैक्ट रद्द करो",
+    "contact naam cancel karo", "contact cancel karo",
 }
 
 _NUM_SAVE_EXACT = {
     "save contact number", "save the contact number", "save phone number", "save the phone number",
     "save number", "confirm contact number", "confirm number", "contact number done",
     "కాంటాక్ట్ నెంబర్ సేవ్ చేయి", "కాంటాక్ట్ నంబర్ సేవ్ చేయి", "ఫోన్ నెంబర్ సేవ్ చేయి", "నెంబర్ సేవ్ చేయి",
+    "contact number save cheyi", "contact number save chey", "number save cheyi", "phone number save cheyi",
     "कॉन्टैक्ट नंबर सेव करो", "फोन नंबर सेव करो", "नंबर सेव करो",
+    "contact number save karo", "phone number save karo", "number save karo",
 }
 _NUM_SAVE_TRAILING_RE = re.compile(
-    r'\s+(?:save the contact number|save contact number|save the phone number|save phone number|confirm contact number|save number|confirm number|కాంటాక్ట్ నెంబర్ సేవ్ చేయి|కాంటాక్ట్ నంబర్ సేవ్ చేయి|ఫోన్ నెంబర్ సేవ్ చేయి|నెంబర్ సేవ్ చేయి|कॉन्टैक्ट नंबर सेव करो|फोन नंबर सेव करो|नंबर सेव करो)$',
+    r'\s+(?:save the contact number|save contact number|save the phone number|save phone number|confirm contact number|save number|confirm number|కాంటాక్ట్ నెంబర్ సేవ్ చేయి|కాంటాక్ట్ నంబర్ సేవ్ చేయి|ఫోన్ నెంబర్ సేవ్ చేయి|నెంబర్ సేవ్ చేయి|contact number save chey[i]?|number save chey[i]?|कॉन्टैक्ट नंबर सेव करो|फोन नंबर सेव करो|नंबर सेव करो|contact number save karo|number save karo)$',
     re.IGNORECASE,
 )
 _NUM_READ_WORDS = {
     "read contact number", "read the contact number", "read phone number", "read number",
     "repeat contact number", "repeat number",
     "కాంటాక్ట్ నెంబర్ చదువు", "కాంటాక్ట్ నంబర్ చదువు", "నెంబర్ చదువు",
+    "contact number chaduvu", "number chaduvu",
     "कॉन्टैक्ट नंबर पढ़ो", "फोन नंबर पढ़ो", "नंबर पढ़ो",
+    "contact number padho", "phone number padho", "number padho",
 }
 _NUM_UNDO_WORDS = {
     "undo contact number", "undo the contact number", "undo phone number", "undo number",
     "remove last digits", "delete last digits", "undo last digits",
     "కాంటాక్ట్ నెంబర్ అండూ", "నెంబర్ అండూ",
+    "contact number undo", "number undo",
     "कॉन्टैक्ट नंबर अंडू", "नंबर अंडू",
+    "contact number undo karo", "number undo karo",
 }
 _NUM_CLEAR_WORDS = {
     "clear contact number", "clear the contact number", "clear phone number", "clear number",
     "reset contact number", "reset number", "delete contact number",
     "కాంటాక్ట్ నెంబర్ క్లియర్ చేయి", "నెంబర్ క్లియర్ చేయి",
+    "contact number clear cheyi", "contact number clear chey", "number clear cheyi",
     "कॉन्टैक्ट नंबर क्लियर करो", "कॉन्टैक्ट नंबर साफ करो", "नंबर साफ करो",
+    "contact number clear karo", "contact number saaf karo", "number saaf karo",
 }
 _NUM_CANCEL_WORDS = {
     "cancel contact number", "cancel the contact number", "cancel phone number", "cancel number",
     "cancel contact", "cancel saving contact", "cancel saving",
     "కాంటాక్ట్ నెంబర్ క్యాన్సల్ చేయి", "కాంటాక్ట్ క్యాన్సల్ చేయి", "నెంబర్ క్యాన్సల్ చేయి",
+    "contact number cancel cheyi", "contact number cancel chey", "contact cancel cheyi",
     "कॉन्टैक्ट नंबर कैंसिल करो", "कॉन्टैक्ट कैंसिल करो", "नंबर कैंसिल करो",
+    "contact number cancel karo", "contact cancel karo",
 }
 
 _SPOKEN_DIGIT_MAP = {
@@ -144,12 +164,62 @@ def _space_digits(digits: str) -> str:
     return " ".join(str(digits or ""))
 
 
+def has_pending_state() -> bool:
+    """True when waiting for confirmation, code language, WhatsApp contact, or WhatsApp message draft."""
+    return bool(PENDING_CONFIRM or PENDING_CODE_DATA or PENDING_WHATSAPP_MSG or PENDING_WHATSAPP_CONTACT)
+
+
+def _format_local_datetime(now: datetime.datetime, lang: str, kind: str, alarm_str: str = "") -> str:
+    """Returns pure English / Telugu / Hindi formatted time, date, day, or alarm strings."""
+    if kind == "alarm":
+        if lang not in ("te", "hi"):
+            return alarm_str
+        # alarm_str format: "7:30 pm"
+        parts = alarm_str.lower().split()
+        hm = parts[0] if parts else alarm_str
+        ap = parts[1] if len(parts) > 1 else "am"
+        if lang == "te":
+            return f"{'ఉదయం' if ap == 'am' else 'రాత్రి'} {hm}"
+        return f"{'सुबह' if ap == 'am' else 'शाम'} {hm}"
+
+    if kind == "time":
+        if lang not in ("te", "hi"):
+            return now.strftime("%I:%M %p")
+        h24 = now.hour
+        t_hm = now.strftime("%I:%M").lstrip("0") or "12:00"
+        if lang == "te":
+            period = "ఉదయం" if h24 < 12 else ("మధ్యాహ్నం" if h24 < 16 else ("సాయంత్రం" if h24 < 19 else "రాత్రి"))
+            return f"{period} {t_hm}"
+        period = "सुबह" if h24 < 12 else ("दोपहर" if h24 < 16 else ("शाम" if h24 < 19 else "रात"))
+        return f"{period} {t_hm}"
+
+    if kind == "day":
+        days_te = {0: "సోమవారం", 1: "మంగళవారం", 2: "బుధవారం", 3: "గురువారం", 4: "శుక్రవారం", 5: "శనివారం", 6: "ఆదివారం"}
+        days_hi = {0: "सोमवार", 1: "मंगलवार", 2: "बुधवार", 3: "गुरुवार", 4: "शुक्रवार", 5: "शनिवार", 6: "रविवार"}
+        if lang == "te":
+            return days_te.get(now.weekday(), now.strftime("%A"))
+        if lang == "hi":
+            return days_hi.get(now.weekday(), now.strftime("%A"))
+        return now.strftime("%A")
+
+    if kind == "date":
+        months_te = {1: "జనవరి", 2: "ఫిబ్రవరి", 3: "మార్చి", 4: "ఏప్రిల్", 5: "మే", 6: "జూన్", 7: "జూలై", 8: "ఆగస్టు", 9: "సెప్టెంబర్", 10: "అక్టోబర్", 11: "నవంబర్", 12: "డిసెంబర్"}
+        months_hi = {1: "जनवरी", 2: "फ़रवरी", 3: "मार्च", 4: "अप्रैल", 5: "मई", 6: "जून", 7: "जुलाई", 8: "अगस्त", 9: "सितंबर", 10: "अक्टूबर", 11: "नवंबर", 12: "दिसंबर"}
+        if lang == "te":
+            return f"{now.day} {months_te.get(now.month, '')} {now.year}"
+        if lang == "hi":
+            return f"{now.day} {months_hi.get(now.month, '')} {now.year}"
+        return now.strftime("%d %B %Y")
+
+    return ""
+
+
 def _localize_tool_result(text: str, lang: str) -> str:
     """Translates English controller result strings into pure Telugu/Hindi when needed."""
     if not text or lang not in ("te", "hi"):
         return text
-    # Skip translation if text already contains Telugu or Devanagari characters
-    if re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', text):
+    has_eng_phrase = bool(re.search(r'\b[a-zA-Z]{2,}\s+[a-zA-Z]{2,}\b', text))
+    if re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', text) and not has_eng_phrase:
         return text
     try:
         from services.translator import from_english
@@ -814,48 +884,42 @@ def offline_response(query, lang="en"):
         PENDING_CODE_DATA = None 
         
         from controllers.code_controller import save_code_as_pdf
-        from core.groq_engine import GROQ_API_URL
-        from utils.config import GROQ_API_KEY
-        import requests
-        
+        from core.groq_engine import call_groq_chat, normalize_to_english_command
+
+        # Ensure clean ASCII/English task banner on the generated PDF
+        pdf_task = task
+        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', str(task or "")):
+            norm_task = normalize_to_english_command(task, lang)
+            if norm_task and norm_task != "CHAT":
+                pdf_task = norm_task
+            else:
+                pdf_task = f"{language.upper()} Code"
+
         gen_msg = {
             "en": f"Generating {language} code for {task}, sir.",
-            "te": f"{task} కోసం {language} కోడ్ తయారు చేస్తున్నాను సార్.",
-            "hi": f"{task} के लिए {language} कोड तैयार कर रहा हूँ सर।",
+            "te": f"{language} కోడ్ తయారు చేస్తున్నాను సార్.",
+            "hi": f"{language} कोड तैयार कर रहा हूँ सर।",
         }
         speak(gen_msg.get(lang, gen_msg["en"]), lang)
-        
-        # 2. Strict Direct Groq Call — bypasses tool system prompt to force raw code output
-        code_prompt = f"Write complete, working {language} code for this task: {task}. Return ONLY the code inside a single markdown code block. No explanations, no comments outside the code."
-        
-        headers = {
-            "Authorization": f"Bearer {GROQ_API_KEY}",
-            "Content-Type": "application/json"
-        }
-        response = requests.post(
-            GROQ_API_URL,
-            headers=headers,
-            json={
-                "model": "openai/gpt-oss-120b",
-                "messages": [
-                    {"role": "system", "content": f"You are a code generator. Output ONLY the {language} code inside a single ```{language} ... ``` block. No prose, no explanations outside the code block."},
-                    {"role": "user", "content": code_prompt}
-                ],
-                "temperature": 0.1,
-                "max_tokens": 1500
-            },
-            timeout=20
+
+        # 2. Strict Groq Call with automatic model fallback & reasoning_effort="low"
+        code_prompt = (
+            f"Write complete, working {language} code for this task: {pdf_task}. "
+            f"Return ONLY the code inside a single ```{language} ... ``` markdown block. No extra explanations."
         )
-        
-        code_result = None
-        if response.status_code == 200:
-            code_result = response.json().get("choices", [{}])[0].get("message", {}).get("content", "").strip()
-        else:
-            print(f"Code Gen API Error: {response.status_code} - {response.text}")
-        
+        code_result = call_groq_chat(
+            [
+                {"role": "system", "content": f"You are a code generator. Output ONLY valid {language} code inside one ```{language} ... ``` markdown block. No prose."},
+                {"role": "user", "content": code_prompt},
+            ],
+            max_tokens=1500,
+            temperature=0.1,
+            prefer_fast=False,
+            timeout=25,
+        )
+
         if code_result:
-            # save_code_as_pdf handles extraction of code from markdown blocks
-            final_msg = save_code_as_pdf(code_result, language=language, task=task)
+            final_msg = save_code_as_pdf(code_result, language=language, task=pdf_task)
             speak(_localize_tool_result(final_msg, lang), lang)
         else:
             err_code = {
@@ -864,7 +928,7 @@ def offline_response(query, lang="en"):
                 "hi": "माफ करना सर, मैं कोड तैयार नहीं कर सका।",
             }
             speak(err_code.get(lang, err_code["en"]), lang)
-            
+
         return True
 
 
@@ -945,17 +1009,17 @@ def offline_response(query, lang="en"):
         speak(msg("identity", lang), lang)
         return True
 
-    # ----- TIME / DATE / DAY -----
+    # ----- TIME / DATE / DAY (Pure EN / TE / HI) -----
     if any(word in q_cmd for word in ("time", "సమయం", "టైమ్", "టైం", "समय", "टाइम")):
-        speak(msg("time", lang, value=now.strftime("%I:%M %p")), lang)
+        speak(msg("time", lang, value=_format_local_datetime(now, lang, "time")), lang)
         return True
 
     if any(word in q_cmd for word in ("date", "తేదీ", "తేది", "డేట్", "तारीख", "डेट")):
-        speak(msg("date", lang, value=now.strftime("%d %B %Y")), lang)
+        speak(msg("date", lang, value=_format_local_datetime(now, lang, "date")), lang)
         return True
 
     if any(word in q_cmd for word in ("what day", "ఏ వారం", "ఏం వారం", "ఈ రోజు ఏ వారం", "कौन सा दिन", "कौन सा वार", "आज क्या दिन")) and "weather" not in q_cmd and "వాతావరణం" not in q_cmd:
-        speak(msg("day", lang, value=now.strftime("%A")), lang)
+        speak(msg("day", lang, value=_format_local_datetime(now, lang, "day")), lang)
         return True
 
     # ----- ALARM SETTING -----
@@ -998,23 +1062,24 @@ def offline_response(query, lang="en"):
             alarm_time_str = f"{h}:{m} {ap}"
 
     if alarm_time_str:
+        spoken_alarm = _format_local_datetime(now, lang, "alarm", alarm_time_str)
         setting_msg = {
-            "en": f"Setting an alarm for {alarm_time_str}.",
-            "te": f"{alarm_time_str} కి అలారం సెట్ చేస్తున్నాను సార్.",
-            "hi": f"{alarm_time_str} के लिए अलार्म सेट कर रहा हूँ सर।"
+            "en": f"Setting an alarm for {spoken_alarm}.",
+            "te": f"{spoken_alarm} కి అలారం సెట్ చేస్తున్నాను సార్.",
+            "hi": f"{spoken_alarm} के लिए अलार्म सेट कर रहा हूँ सर।"
         }
         speak(setting_msg.get(lang, setting_msg["en"]), lang)
         result_msg = set_windows_alarm(alarm_time_str)
         done_msg = {
             "en": result_msg,
-            "te": f"అలారం సెట్ అయింది: {alarm_time_str} సార్.",
-            "hi": f"अलार्म सेट हो गया: {alarm_time_str} सर।"
+            "te": f"అలారం సెట్ అయింది: {spoken_alarm} సార్.",
+            "hi": f"अलार्म सेट हो गया: {spoken_alarm} सर।"
         }
         speak(done_msg.get(lang, result_msg), lang)
         return True
 
     # ----- SCREENSHOT -----
-    if any(w in q_cmd for w in ("screenshot", "screen shot", "స్క్రీన్ షాట్", "స్క్రీన్", "स्क्रीन शॉट")):
+    if any(w in q_cmd for w in ("screenshot", "screen shot", "స్క్రీన్ షాట్", "స్క్రీన్షాట్", "स्क्रीन शॉट", "स्क्रीनशॉट")):
         img = ImageGrab.grab()
         img.save(f"screenshot_{now.strftime('%H%M%S')}.png")
         speak(msg("screenshot", lang), lang)
@@ -1039,8 +1104,19 @@ def offline_response(query, lang="en"):
             speak(msg("open_app", lang, app=open_target), lang)
             return True
 
-    # Always return True after open_app() so Friday never double-replies via Groq
     if open_target:
+        from controllers.app_controller import SYSTEM_APPS, normalize_app_name
+        from controllers.browser_controller import is_known_website, open_website
+
+        app_norm = normalize_app_name(open_target)
+        # If target is a known website (like 'linkedin', 'github', 'యూట్యూబ్') and not an installed Windows system app, open it directly
+        if app_norm not in SYSTEM_APPS and is_known_website(open_target):
+            if open_website(open_target):
+                speak(msg("open_app", lang, app=open_target), lang)
+                return True
+        # If TE/HI name stayed non-ASCII (e.g., phonetic website/app not in offline map), escalate to English brain
+        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', app_norm):
+            return False
         open_app(open_target, lang, msg)
         return True
 
@@ -1069,18 +1145,38 @@ def offline_response(query, lang="en"):
         return True
 
     if close_target:
+        from controllers.app_controller import APP_PROCESS_MAP, normalize_app_name
+        from controllers.browser_controller import is_known_website, close_website
+
+        app_norm = normalize_app_name(close_target)
+        if app_norm not in APP_PROCESS_MAP and is_known_website(close_target):
+            PENDING_CONFIRM = lambda: speak(_localize_tool_result(close_website(close_target), lang), lang)
+            speak(msg("confirm", lang), lang)
+            return True
+        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', app_norm):
+            return False
         PENDING_CONFIRM = lambda: close_app(close_target, lang, msg)
         speak(msg("confirm", lang), lang)
         return True
 
     # ----- WIFI -----
     if any(word in q_cmd for word in WIFI_ON_WORDS):
-        wifi(True)
-        speak(msg("wifi_on", lang), lang)
+        ok, err_msg = wifi(True)
+        if ok:
+            speak(msg("wifi_on", lang), lang)
+        else:
+            speak(_localize_tool_result(err_msg, lang), lang)
         return True
 
     if any(word in q_cmd for word in WIFI_OFF_WORDS):
-        PENDING_CONFIRM = lambda: wifi(False)
+        def _do_wifi_off():
+            ok, err_msg = wifi(False)
+            if ok:
+                speak(msg("wifi_off", lang), lang)
+            else:
+                speak(_localize_tool_result(err_msg, lang), lang)
+
+        PENDING_CONFIRM = _do_wifi_off
         speak(msg("confirm", lang), lang)
         return True
 
@@ -1099,18 +1195,24 @@ def offline_response(query, lang="en"):
     match = re.search(r'(\d+)\s*(percent|%|శాతం|प्रतिशत)', q_cmd)
     if any(w in q_cmd for w in VOLUME_WORDS) and match:
         p = int(match.group(1))
-        set_volume(p)
-        speak(msg("volume_set", lang, value=p), lang)
+        if set_volume(p):
+            speak(msg("volume_set", lang, value=p), lang)
+        else:
+            speak(_localize_tool_result("I could not adjust system volume right now, sir.", lang), lang)
         return True
 
     if any(p in q_cmd for p in ("increase volume", "volume up", "వాల్యూమ్ పెంచు", "आवाज बढ़ाओ", "वॉल्यूम बढ़ाओ")):
-        volume_up()
-        speak(msg("volume_up", lang), lang)
+        if volume_up():
+            speak(msg("volume_up", lang), lang)
+        else:
+            speak(_localize_tool_result("I could not adjust system volume right now, sir.", lang), lang)
         return True
 
-    if any(p in q_cmd for p in ("decrease volume", "volume down", "వాల్యూమ్ తగ్గించు", "आवाज कम करो", "वॉल्यूम कम करो")):
-        volume_down()
-        speak(msg("volume_down", lang), lang)
+    if any(p in q_cmd for p in ("decrease volume", "volume down", "వాల్యూమ్ తగ్గించు", "आवाज़ कम करो", "वॉल्यूम कम करो", "आवाज कम करो")):
+        if volume_down():
+            speak(msg("volume_down", lang), lang)
+        else:
+            speak(_localize_tool_result("I could not adjust system volume right now, sir.", lang), lang)
         return True
 
     return False

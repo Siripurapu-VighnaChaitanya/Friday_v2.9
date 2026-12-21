@@ -116,8 +116,26 @@ def main_loop():
 
         # -------- HANDLE QUERY --------
         try:
-            handle_query(query, LANGUAGE)
-            # wait_for_speech() is removed to allow "stop" detection during playback
+            action_signal = handle_query(query, LANGUAGE)
+            if action_signal == "__EXIT__":
+                stop_speaking()
+                from core import offline_engine
+                offline_engine.PENDING_CONFIRM = None
+                offline_engine.PENDING_CODE_DATA = None
+                offline_engine.PENDING_WHATSAPP_MSG = None
+                offline_engine.PENDING_WHATSAPP_CONTACT = None
+                sleep_msg = {
+                    "en": "Going back to sleep, sir. Say hello friday to wake me up.",
+                    "te": "నిద్రపోతున్నాను సార్. మళ్ళీ నన్ను లేపాలంటే హలో ఫ్రైడే అని పిలవండి.",
+                    "hi": "सो रहा हूँ सर। मुझे जगाने के लिए हेलो फ्राइडे कहें।"
+                }
+                speak(sleep_msg.get(LANGUAGE, sleep_msg["en"]), LANGUAGE)
+                wait_for_speech()
+                ACTIVE = False
+                LANGUAGE = None
+                reset_wake_lock()
+                time.sleep(0.5)
+                continue
         except Exception as e:
             print("Error handling query:", e)
             err_msg = {
