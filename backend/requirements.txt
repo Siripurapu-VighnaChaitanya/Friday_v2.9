@@ -18,5 +18,7 @@ fpdf2
 pyautogui
 firebase-admin
 pygetwindow
+uiautomation
+pywin32
 pywebview
 python-dotenv

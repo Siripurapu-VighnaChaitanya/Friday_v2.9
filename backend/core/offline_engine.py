@@ -17,6 +17,182 @@ from controllers.app_controller import open_app, close_app   # ✅ NEW IMPORT
 # ================== GLOBAL STATE ==================
 PENDING_CONFIRM = None
 PENDING_CODE_DATA = None
+PENDING_WHATSAPP_MSG = None  # {"name": str, "phone": str, "parts": list[str]}
+
+# ================== WHATSAPP DICTATION HELPERS ==================
+_WA_SEND_EXACT = {
+    "send message", "send the message", "send this message", "send my message",
+    "send it now", "send it", "send now", "okay send message", "ok send message",
+    "please send message", "please send", "okay send", "ok send", "send",
+    "మెసేజ్ పంపు", "మెసేజ్ పంపించు", "పంపు", "పంపించు", "సెండ్ మెసేజ్", "సెండ్ చేయి", "సెండ్",
+    "मैसेज भेजो", "मैसेज भेज दो", "सेंड मैसेज", "सेंड करो", "भेज दो", "भेजो", "सेंड",
+}
+_WA_SEND_TRAILING_RE = re.compile(
+    r'\s+(?:please send message|okay send message|ok send message|send the message|send this message|send my message|send message|send it now|send it|send now|okay send|ok send|please send|send|మెసేజ్ పంపించు|మెసేజ్ పంపు|సెండ్ మెసేజ్|సెండ్ చేయి|పంపించు|పంపు|సెండ్|मैसेज भेज दो|मैसेज भेजो|सेंड मैसेज|सेंड करो|भेज दो|भेजो|सेंड)$',
+    re.IGNORECASE,
+)
+_WA_CLEAR_WORDS = {
+    "clear message", "clear the message", "clear draft", "clear all",
+    "delete message", "delete draft", "reset message", "reset draft",
+    "start over", "clear",
+    "మెసేజ్ క్లియర్", "మెసేజ్ క్లియర్ చేయి", "మళ్ళీ చెప్పు", "క్లియర్",
+    "मैसेज साफ करो", "मैसेज डिलीट करो", "फिर से शुरू", "साफ करो",
+}
+_WA_UNDO_WORDS = {
+    "undo message", "undo the message", "undo last message", "undo last line",
+    "undo last", "delete last message", "delete last line",
+    "remove last message", "remove last line", "remove last", "undo",
+    "మెసేజ్ అండూ", "చివరి లైన్ తొలగించు", "చివరిది తొలగించు", "వెనక్కి",
+    "मैसेज अनडू", "आखिरी लाइन हटाओ", "आखिरी हटाओ",
+}
+_WA_CANCEL_WORDS = {
+    "cancel message", "cancel the message", "cancel draft", "stop message",
+    "abort message", "discard message", "cancel whatsapp", "cancel",
+    "మెసేజ్ క్యాన్సల్", "మెసేజ్ రద్దు చేయి", "రద్దు చేయి",
+    "मैसेज कैंसिल", "मैसेज रद्द करो", "रद्द करो",
+}
+_WA_READ_WORDS = {
+    "read message", "read the message", "read draft", "repeat message",
+    "what did i say", "read it",
+    "మెసేజ్ చదువు", "मैसेज पढ़ो",
+}
+
+
+def start_whatsapp_dictation(name: str, lang: str = "en") -> str:
+    """Validates contact in Firebase and enters multi-turn listen-until-'send' dictation mode."""
+    global PENDING_WHATSAPP_MSG
+    from controllers.whatsapp_controller import find_contact
+
+    resolved_name, resolved_phone = find_contact(name)
+    if not resolved_phone:
+        not_found = {
+            "en": f"Contact {name} was not found in your Firebase contacts, sir.",
+            "te": f"{name} అనే కాంటాక్ట్ మీ ఫైర్‌బేస్ కాంటాక్ట్స్‌లో కనిపించలేదు సార్.",
+            "hi": f"{name} नाम का कॉन्टैक्ट आपके फायरबेस कॉन्टैक्ट्स में नहीं मिला सर।",
+        }
+        return not_found.get(lang, not_found["en"])
+
+    PENDING_WHATSAPP_MSG = {
+        "name": resolved_name,
+        "phone": resolved_phone,
+        "parts": [],
+    }
+    ready = {
+        "en": f"Ready to message {resolved_name}, sir. Speak your message, and say send message when you are done.",
+        "te": f"{resolved_name} కి మెసేజ్ చేయడానికి సిద్ధంగా ఉన్నాను సార్. మీ మెసేజ్ చెప్పి, పూర్తయినప్పుడు మెసేజ్ పంపు అని చెప్పండి.",
+        "hi": f"{resolved_name} को मैसेज करने के लिए तैयार हूँ सर। अपना मैसेज बोलें और पूरा होने पर मैसेज भेजो कहें।",
+    }
+    return ready.get(lang, ready["en"])
+
+
+def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
+    """Accumulates spoken message phrases until the user explicitly says 'send'."""
+    global PENDING_WHATSAPP_MSG
+    from services.ui_server import update_ui_state
+
+    draft = PENDING_WHATSAPP_MSG
+    if not draft:
+        return False
+
+    q_clean = raw_query.strip()
+    q_norm = re.sub(r'[.!?]+$', '', q_clean.lower()).strip()
+
+    # 0. Cancel / discard draft explicitly
+    if q_norm in _WA_CANCEL_WORDS:
+        target_name = draft["name"]
+        PENDING_WHATSAPP_MSG = None
+        cancel_msg = {
+            "en": f"Message to {target_name} cancelled, sir.",
+            "te": f"{target_name} కి మెసేజ్ రద్దు చేశాను సార్.",
+            "hi": f"{target_name} को मैसेज रद्द कर दिया सर।",
+        }
+        speak(cancel_msg.get(lang, cancel_msg["en"]), lang)
+        return True
+
+    # 1. Clear / restart draft
+    if q_norm in _WA_CLEAR_WORDS:
+        draft["parts"] = []
+        cleared_msg = {
+            "en": f"Draft cleared for {draft['name']}, sir. You can speak a new message.",
+            "te": f"{draft['name']} డ్రాఫ్ట్ క్లియర్ చేశాను సార్. కొత్త మెసేజ్ చెప్పండి.",
+            "hi": f"{draft['name']} का ड्राफ्ट साफ कर दिया सर। नया मैसेज बोलें।",
+        }
+        speak(cleared_msg.get(lang, cleared_msg["en"]), lang)
+        return True
+
+    # 2. Undo last phrase
+    if q_norm in _WA_UNDO_WORDS:
+        if draft["parts"]:
+            draft["parts"].pop()
+            undo_msg = {
+                "en": "Removed the last line, sir. Keep speaking or say send message.",
+                "te": "చివరి వాక్యం తొలగించాను సార్. కొనసాగించండి లేదా మెసేజ్ పంపు అని చెప్పండి.",
+                "hi": "आखिरी लाइन हटा दी सर। आगे बोलें या मैसेज भेजो कहें।",
+            }
+        else:
+            undo_msg = {
+                "en": "Your message draft is already empty, sir.",
+                "te": "మీ మెసేజ్ డ్రాఫ్ట్ ఖాళీగా ఉంది సార్.",
+                "hi": "आपका मैसेज ड्राफ्ट पहले से खाली है सर।",
+            }
+        speak(undo_msg.get(lang, undo_msg["en"]), lang)
+        return True
+
+    # 3. Read back current draft
+    if q_norm in _WA_READ_WORDS:
+        current = " ".join(draft["parts"]).strip()
+        if current:
+            speak(f"Your message to {draft['name']} says: {current}", lang)
+        else:
+            speak(f"You have not spoken any message for {draft['name']} yet, sir.", lang)
+        return True
+
+    # 4. Check explicit SEND trigger (standalone OR at the very end of the utterance)
+    should_send = False
+    text_to_append = q_clean
+    if q_norm in _WA_SEND_EXACT:
+        should_send = True
+        text_to_append = ""
+    else:
+        m = _WA_SEND_TRAILING_RE.search(q_clean.rstrip(".!?"))
+        if m:
+            should_send = True
+            text_to_append = q_clean.rstrip(".!?")[:m.start()].strip()
+
+    if text_to_append:
+        draft["parts"].append(text_to_append)
+
+    if should_send:
+        full_message = " ".join(p for p in draft["parts"] if p).strip()
+        if not full_message:
+            empty_msg = {
+                "en": "Your message is empty, sir. Please speak your message before saying send message.",
+                "te": "మీ మెసేజ్ ఖాళీగా ఉంది సార్. పంపే ముందు మెసేజ్ చెప్పండి.",
+                "hi": "आपका मैसेज खाली है सर। भेजने से पहले कृपया मैसेज बोलें।",
+            }
+            speak(empty_msg.get(lang, empty_msg["en"]), lang)
+            return True
+
+        target_name = draft["name"]
+        target_phone = draft["phone"]
+        PENDING_WHATSAPP_MSG = None
+
+        from controllers.whatsapp_controller import send_whatsapp_message
+        sending_msg = {
+            "en": f"Sending message to {target_name}, sir.",
+            "te": f"{target_name} కి మెసేజ్ పంపుతున్నాను సార్.",
+            "hi": f"{target_name} को मैसेज भेज रहा हूँ सर।",
+        }
+        speak(sending_msg.get(lang, sending_msg["en"]), lang)
+        result = send_whatsapp_message(target_name, full_message, phone=target_phone)
+        speak(result, lang)
+        return True
+
+    # 5. Otherwise keep listening silently & show live draft in UI
+    preview = " ".join(draft["parts"]).strip()
+    print(f"[WhatsApp Draft -> {draft['name']}] {preview}")
+    update_ui_state("listening", message=f"Draft for {draft['name']}: {preview}  (say 'send message' when done)")
+    return True
 
 # ================== LANGUAGE MESSAGES ==================
 MESSAGES = {
@@ -158,7 +334,7 @@ VOLUME_WORDS = (
 )
 
 def offline_response(query, lang="en"):
-    global PENDING_CONFIRM, PENDING_CODE_DATA
+    global PENDING_CONFIRM, PENDING_CODE_DATA, PENDING_WHATSAPP_MSG
     q = query.lower().strip()
     now = datetime.datetime.now()
 
@@ -166,14 +342,20 @@ def offline_response(query, lang="en"):
         stop_speaking()
         PENDING_CONFIRM = None
         PENDING_CODE_DATA = None
+        PENDING_WHATSAPP_MSG = None
         return True
 
     if is_cancel_command(q):
         stop_speaking()
         PENDING_CONFIRM = None
         PENDING_CODE_DATA = None
+        PENDING_WHATSAPP_MSG = None
         speak(msg("cancel", lang), lang)
         return True
+
+    # ----- WHATSAPP MULTI-TURN DICTATION ("listen until 'send'") -----
+    if PENDING_WHATSAPP_MSG:
+        return _handle_whatsapp_dictation(query, lang)
 
     # ----- CONFIRMATION -----
     if PENDING_CONFIRM:

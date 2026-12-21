@@ -54,7 +54,12 @@ def speak(text, lang="en"):
             text = "I have saved the code to your desktop, sir."
     
     # Strip any dangling tool tags
-    for tag in ["[CODE]", "[VISION]", "[SEARCH]", "[WEATHER]", "[NEWS]", "[MAPS]", "[CURRENCY]", "[REMINDER]", "[SYSTEM]", "[WHATSAPP]"]:
+    for tag in [
+        "[CODE]", "[VISION]", "[SEARCH]", "[WEATHER]", "[NEWS]", "[MAPS]",
+        "[CURRENCY]", "[REMINDER]", "[SYSTEM]", "[WHATSAPP]", "[WHATSAPP_DRAFT]",
+        "[WHATSAPP_CHAT]", "[WHATSAPP_CALL]", "[WHATSAPP_VIDEO]", "[WHATSAPP_ADD]",
+        "[WHATSAPP_REJECT]",
+    ]:
         text = text.replace(tag, "")
 
     # Clean markdown formatting so TTS does not read "asterisk asterisk", "hash", etc.
