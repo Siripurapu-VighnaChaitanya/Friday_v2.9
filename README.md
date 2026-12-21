@@ -1,409 +1,221 @@
-# Friday v2.9 — Advanced 3D AI Voice Assistant
+<div align="center">
 
-[![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078D6?logo=windows)](https://www.microsoft.com)
-[![Python](https://img.shields.io/badge/Python-3.10%2B-blue?logo=python)](https://www.python.org/)
-[![Three.js](https://img.shields.io/badge/Three.js-r160-black?logo=three.js)](https://threejs.org/)
-[![LLM](https://img.shields.io/badge/LLM-Groq%20Cloud%20120B-orange?logo=groq)](https://groq.com/)
-[![Languages](https://img.shields.io/badge/Languages-English%20%7C%20Telugu%20%7C%20Hindi-green)](#-trilingual-voice-system)
+<img src="assets/friday_logo.png" alt="Friday v2.9 Logo" width="120" />
 
-**Friday v2.9** is a local-first, voice-operated desktop AI assistant engineered for Windows. It couples a cloud-accelerated Large Language Model (Groq 120B) with an offline system automation layer and dual visual interfaces:
-1. **A Procedural 3D Holographic Avatar** rendered in real time using Three.js with morph-target (blendshape) lip synchronization, emotional presets, and camera post-processing (UnrealBloom, FXAA).
-2. **A 2D Particle Sphere Canvas Widget** driven by Fibonacci sphere distribution, Hooke’s Law spring physics, audio waveforms, and radial HUD diagnostics.
+# ✨ Friday v2.9 — 3D Trilingual AI Voice Assistant
 
----
+**A smart, voice-controlled Desktop & Web AI assistant with a real-time 3D talking avatar, 2D particle orb HUD, and full support for English, Telugu, and Hindi.**
 
-## 🌟 Key Features
-
-- **3D Holographic Avatar Engine**: Built on Three.js with real-time procedural lip-sync, dynamic lighting, emotion presets, and state animations.
-- **2D Particle Sphere Widget**: Integrated audio-responsive canvas orb with state transitions, Fibonacci distribution, radial HUD rings, and a hologram laser scanner.
-- **Multilingual Support**: Real-time voice interaction and natural neural synthesis in **English**, **Telugu (`te-IN`)**, and **Hindi (`hi-IN`)**.
-- **High-Speed Cloud LLM Integration**: Powered by Groq ultra-fast 120B parameter model with streaming agentic tool calling.
-- **Bi-directional WebSocket Bus**: Real-time state broadcasting (`idle`, `listening`, `thinking`, `speaking`) between Python backend and WebGL frontend.
-- **Security Passcode Gateway**: Voice-authenticated pin check requiring a specific passcode (`0010`) before granting system access.
-- **Offline System Controllers**:
-  - Alarms & Clock integration (Windows Clock automation with improved AM/PM & multilingual NLP parsing).
-- **WhatsApp Messaging & Calling (Desktop Version — English-Only Mode Across All Languages):**
-  *(Runs and speaks cleanly in **English** with `en-IN` voice capture even during Telugu or Hindi sessions so names, messages, and controls never mismatch.)*
-  - **Save or Update Contact (Two Ways):**
-    - **One-Shot Save:** Say `"save contact Mom with number 9876543210"`.
-    - **Step-by-Step Guided Save (Both Desktop & Web):** Say `"save contact number"` or `"save phone number"`.
-      - **Step 1 — Contact Name** (accepts single-word names like `"Chaitanya"` or multi-word names like `"Chaitanya school friend"`, with Indian English recognition turned on during contact saving for better accuracy): **`read contact name`**, **`undo contact name`**, **`clear contact name`**, **`cancel contact name`**, **`save contact name`**.
-      - **Step 2 — Contact Number** (speak digits all at once or in parts, including `"double nine"` / `"triple zero"`): **`read contact number`**, **`undo contact number`**, **`clear contact number`**, **`cancel contact number`**, **`save contact number`**.
-      - Automatically adds India country code `91` for 10-digit numbers, updates duplicates instead of creating copies, and speaks a confirmation message once saved.
-  - **One-Shot Send:** Say `"send whatsapp message to Mom saying I will be late"` to open the chat and send immediately.
-  - **Listen-Until-Send Dictation Mode:** Say `"send a whatsapp message to Mom"`, speak as many lines as you want, and control the draft with:
-    - **`read message`** — reads back everything you spoke so far before sending.
-    - **`undo message`** — removes only the last line you spoke.
-    - **`clear message`** — erases the whole draft and lets you start over.
-    - **`cancel message`** — cancels sending completely and returns to normal listening.
-    - **`send message`** — opens WhatsApp and sends the full message (can also be spoken at the end of a sentence).
-  - **Voice Call & Video Call:** Opens the person's chat and automatically clicks the real Voice Call or Video Call button inside WhatsApp Desktop (no blind screen-coordinate clicking).
-  - **Reject or End Call:** Checks all WhatsApp windows (including minimized or floating call popups), restores them if minimized, and clicks Decline or End Call automatically.
-  - App launcher and system controllers (Volume, WiFi, Bluetooth, Hotspot).
-  - Web browsing, Chrome tab cycling, currency conversion, maps, weather, and news.
-  - Code generator that exports cleanly formatted syntax PDFs directly to Desktop.
-- **Web Cloud Edition (`web/`):** Zero-install browser experience (Vercel + Render) with the 3D lip-sync avatar, hands-free microphone, project & Chaitanya profile questions, open and close websites, live weather/news/currency/maps, downloadable Code PDFs, and browser-safe WhatsApp features:
-  - Private contacts saved only in your own browser (other visitors cannot see them).
-  - All draft controls (**`read message`**, **`undo message`**, **`clear message`**, **`cancel message`**, **`send message`**) plus one-shot messaging that opens WhatsApp with the message already typed in so you just click Send.
-  - Voice and video calls open the person's chat so you can tap Call in one click, plus a normal Phone Call button for voice calls. (Browsers block websites from clicking Send, Call, or Reject inside WhatsApp automatically — full automatic calling and rejecting work in the Windows Desktop version.)
-- **Real-Time Terminal Session Log**: Hacker-themed HUD stream showing live queries, responses, and timestamps.
-- **Strict Trilingual Voice System**: Choose **English**, **Telugu (`te-IN`)**, or **Hindi (`hi-IN`)** — Friday keeps every reply, prompt, local date/time/day, and tool result strictly in your chosen language (except WhatsApp flows, which intentionally run in English-only across all languages for maximum contact/message accuracy). Unrecognized/colloquial Telugu & Hindi commands (plus mixed Tenglish/Hinglish code & app requests) normalize cleanly to canonical English intents so all Desktop tools execute reliably. During guided Website (`"open website"`/`"close website"`), Code programming-language, and WhatsApp slots, recognition automatically switches to Indian English (`en-IN`).
-- **Real Audio-Driven 3D Lip-Sync & Thinking Expression**: Both Desktop and Web animate the 3D avatar's lips directly from the real audio loudness (mouth closes naturally during pauses). On Desktop, the face also shows the `thinking` expression while processing.
-- **Reliable 2-/3-Word Interrupt Controls**: Hard Stop (*"stop speaking"*, *"stop talking"*, *"please stop"*, *"ఆపు ఆపు"*, *"మాట్లాడటం ఆపు"*, *"बोलना बंद करो"*, *"रुको रुको"*) and Soft Cancel (*"cancel command"*, *"cancel that"*, *"cancel it"*, *"never mind"*, *"క్యాన్సల్ చేయి"*, *"రద్దు చేయి"*, *"कैंसिल करो"*, *"रद्द करो"*). Single-word *"cancel"* is disabled so it never triggers by mistake. *(Reminders are currently disabled.)*
+[![Platform](https://img.shields.io/badge/Windows-Desktop%20Edition-0284C7?style=for-the-badge&logo=windows&logoColor=white)](#-two-editions-desktop-vs-web)
+[![Web](https://img.shields.io/badge/Cloud-Web%20Edition-10B981?style=for-the-badge&logo=vercel&logoColor=white)](#-two-editions-desktop-vs-web)
+[![AI](https://img.shields.io/badge/LLM-Groq%20Cloud%20AI-F97316?style=for-the-badge)](#-how-commands-work)
+[![Languages](https://img.shields.io/badge/Languages-EN%20%7C%20TE%20%7C%20HI-8B5CF6?style=for-the-badge)](#-trilingual-voice-system)
+[![3D](https://img.shields.io/badge/UI-Three.js%203D%20%2B%20Canvas-06B6D4?style=for-the-badge&logo=threedotjs&logoColor=white)](#-visual-interface)
 
 ---
 
-## 🚀 Setup & Installation
+### 📖 Jump Directly to Full Documentation
 
-### 1. Prerequisites
-- **Operating System:** Windows 10 or Windows 11
-- **Python:** Version 3.10 or higher
-- **Microsoft Edge WebView2 Runtime** (pre-installed on Windows 10/11)
-- **Active Internet Connection** (for speech recognition, Groq LLM, and cloud APIs)
+| Guide | What You Will Find Inside | Open Link |
+| :--- | :--- | :--- |
+| 🖥️ **Desktop Command Guide** | Full verified voice commands (EN, TE, HI) for Windows automation & WhatsApp | [**Open `backend/friday_commands.html`**](backend/friday_commands.html) |
+| 🌐 **Web Command Guide** | Interactive guide for the browser version & recruiter demo commands | [**Open `web/frontend/friday_commands.html`**](web/frontend/friday_commands.html) |
+| 🚀 **Web Deployment Guide** | Step-by-step instructions to run locally or deploy on Vercel & Render | [**Open `web/DEPLOYMENT_GUIDE.md`**](web/DEPLOYMENT_GUIDE.md) |
 
-### 2. Setup Virtual Environment
-Open PowerShell inside the repository root:
+> *Tip: Open the `.html` command guides directly in Chrome or Edge for a styled dark-mode interactive reference.*
+
+</div>
+
+---
+
+## 🌟 What is Friday v2.9?
+
+Friday combines **fast local Windows controls** with **Cloud AI reasoning (Groq)** and speaks back using **natural neural voices** while animating a live **3D holographic face** (real audio-driven lip-sync + facial expressions).
+
+```mermaid
+flowchart LR
+    V(["Visitor / User"]) --> D["Desktop Edition (Windows PC)"]
+    V --> W["Web Cloud Edition (Browser)"]
+
+    D --> D1["Full Windows App, Website & System Control"]
+    D --> D2["Automatic WhatsApp Messaging, Calls & Declines"]
+    D --> D3["Screen Vision + Code PDFs on Desktop"]
+
+    W --> W1["Zero-Install 3D Avatar on Phone or Laptop"]
+    W --> W2["Recruiter Project Q&A & Portfolio Mode"]
+    W --> W3["Live Search, Weather, News, Maps & Code PDFs"]
+
+    style V fill:#6366F1,stroke:#4338CA,color:#FFFFFF
+    style D fill:#0284C7,stroke:#0369A1,color:#FFFFFF
+    style W fill:#059669,stroke:#047857,color:#FFFFFF
+    style D1 fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    style D2 fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    style D3 fill:#E0F2FE,stroke:#0284C7,color:#0C4A6E
+    style W1 fill:#D1FAE5,stroke:#059669,color:#064E3B
+    style W2 fill:#D1FAE5,stroke:#059669,color:#064E3B
+    style W3 fill:#D1FAE5,stroke:#059669,color:#064E3B
+```
+
+---
+
+## 🖥️ Two Editions: Desktop vs Web
+
+| Feature | Windows Desktop (`backend/`) | Web Cloud Edition (`web/`) |
+| :--- | :--- | :--- |
+| **3D Avatar & Real Lip-Sync** | ✅ PyWebview + `ws://localhost:8765` | ✅ Browser Three.js + FastAPI `/ws` |
+| **Voice Languages** | ✅ English, Telugu (`te-IN`), Hindi (`hi-IN`) | ✅ English, Telugu, Hindi |
+| **Security Wake Word & PIN** | ✅ `"Hello Friday"` + PIN `0010` | ➖ Ready on load |
+| **Apps & Windows Hardware** | ✅ Open/Close apps, Volume, WiFi, Alarm, Screenshot | ❌ Blocked by browser security |
+| **Websites (Open & Close)** | ✅ Direct + 2-Step English mode, single-pass tab close | ✅ Opens & tracks/closes launched tabs |
+| **Weather, News, Maps, Currency** | ✅ Live APIs (5 currencies) | ✅ Live APIs (13 currencies) |
+| **Code Generation to PDF** | ✅ Always asks language, saves to Desktop | ✅ Generates downloadable PDF |
+| **WhatsApp Contacts & Chat** | ✅ Full Firebase + UI auto-Send, Call, Video, Reject (English-only) | ⚠️ Browser-safe: local contacts, pre-filled draft & 1-click chat |
+| **Screen Vision (`moondream`)** | ✅ Local Ollama screen analysis | ❌ Desktop-only |
+| **Recruiter Q&A & Profile** | ➖ General AI Q&A | ✅ Dedicated Project & Chaitanya Portfolio mode |
+
+---
+
+## 🔐 How Startup & Voice Security Works
+
+Every Desktop session follows a clean, safe voice flow:
+
+```mermaid
+flowchart LR
+    A["1. Boot 3D UI"] --> B["2. Wake Word: Hello Friday"]
+    B --> C{"3. Secret PIN: 0010 (3 Tries)"}
+    C -- "Wrong x3" --> X["Access Denied -> Sleep"]
+    C -- "Verified" --> D["4. Pick Language: EN / TE / HI"]
+    D --> E["5. Ready! Speak Commands"]
+    E --> F["Say: Sleep Friday / Goodbye Friday"]
+    F --> B
+
+    style A fill:#475569,stroke:#334155,color:#FFFFFF
+    style B fill:#0284C7,stroke:#0369A1,color:#FFFFFF
+    style C fill:#D97706,stroke:#B45309,color:#FFFFFF
+    style X fill:#DC2626,stroke:#991B1B,color:#FFFFFF
+    style D fill:#7C3AED,stroke:#5B21B6,color:#FFFFFF
+    style E fill:#059669,stroke:#047857,color:#FFFFFF
+    style F fill:#DB2777,stroke:#9D174D,color:#FFFFFF
+```
+
+- **Safe Interrupts Anytime:** Say clear 2- or 3-word phrases while Friday speaks to halt immediately (`"stop speaking"`, `"ఆపు ఆపు"`, `"बोलना बंद करो"`) or cancel an action (`"cancel command"`, `"క్యాన్సల్ చేయి"`, `"कैंसिल करो"`).
+- **Safe Confirmations:** Closing apps, closing website tabs, or turning WiFi off always asks **"Are you sure?"** first.
+
+---
+
+## 🧠 How Commands Work
+
+Friday combines offline speed with cloud intelligence while keeping replies clean in your chosen language:
+
+```mermaid
+flowchart TD
+    Q["User Voice Input (EN / TE / HI)"] --> S0{"Pending Flow Active? (Confirm / Code / Website / WhatsApp)"}
+    S0 -- "Yes" --> PFlow["Handle Step Directly (Uses en-IN for Names, Code Lang & Guided Sites)"]
+
+    S0 -- "No" --> S1["Offline & Normalizer Check (Greetings, Time, Date, Alarm, Apps, Websites, Volume)"]
+    S1 -- "Handled" --> Speak["Speak & Animate 3D Lips"]
+
+    S1 -- "Needs Translation / AI" --> Norm{"Telugu or Hindi?"}
+    Norm -- "Command" --> EnBrain["Convert Intent to Canonical English -> Run Offline / Tool"]
+    Norm -- "General Question (CHAT)" --> Groq["Groq Cloud AI (Natural Pure TE / HI / EN Answer)"]
+    EnBrain --> GroqTools["Tool Tags: Weather / News / Maps / Currency / Vision / Code / WhatsApp"]
+
+    GroqTools --> LangOut["Translate Reply to Session Language (WhatsApp stays English-only)"]
+    Groq --> Speak
+    LangOut --> Speak
+
+    style Q fill:#6366F1,stroke:#4338CA,color:#FFFFFF
+    style S0 fill:#D97706,stroke:#B45309,color:#FFFFFF
+    style PFlow fill:#0284C7,stroke:#0369A1,color:#FFFFFF
+    style S1 fill:#059669,stroke:#047857,color:#FFFFFF
+    style Norm fill:#7C3AED,stroke:#5B21B6,color:#FFFFFF
+    style EnBrain fill:#0891B2,stroke:#0E7490,color:#FFFFFF
+    style Groq fill:#EA580C,stroke:#C2410C,color:#FFFFFF
+    style GroqTools fill:#0D9488,stroke:#0F766E,color:#FFFFFF
+    style LangOut fill:#DB2777,stroke:#9D174D,color:#FFFFFF
+    style Speak fill:#16A34A,stroke:#15803D,color:#FFFFFF
+```
+
+---
+
+## 🎙️ Trilingual Voice System & Smart Modes
+
+Friday supports **English**, **Telugu (`te-IN`)**, and **Hindi (`hi-IN`)**, with smart `en-IN` capture wherever English words matter most:
+
+- **Natural Telugu & Hindi Parity:** Spoken dates, weekdays (`సోమవారం`, `सोमवार`), months, AM/PM times, and tool outputs stay cleanly in Telugu or Hindi (no stray `"sir"` or English dates).
+- **2-Step Website Capture (`en-IN`):** Say `"open website"` / `"వెబ్సైట్ ఓపెన్ చేయి"` or `"close website"` / `"వెబ్సైట్ క్లోజ్ చేయి"` and speak the site name clearly in English — plus 1-pass Chrome tab closing (no infinite cycling).
+- **Code PDF Always Prompts Language:** Naturally say a topic in English, Telugu/Tenglish (`"palindrome number ki code rayi"`), or Hindi (`"palindrome number ke liye code likho"`). Friday **always asks** which language (`python`, `java`, `cpp`, `javascript`, `html`, `php`, `c`), listens in `en-IN`, and saves a verified non-empty PDF to Desktop.
+- **English-Only WhatsApp Mode:** Across EN, TE, and HI sessions, WhatsApp contact saving, multi-line dictation (`read`/`undo`/`clear`/`cancel`/`send message`), calls, and call declines run and speak **strictly in English** for 100% contact/message accuracy.
+- **Accurate Volume & Sleep:** Supports **30%, 50%, 75%, 100%** (words & numbers) plus increase/decrease, and clean sleep triggers (`"sleep friday"`, `"goodbye friday"`, `"good night friday"`).
+
+---
+
+## 🎨 Visual Interface
+
+- **3D Holographic Avatar ([`frontend/3d_avatar/`](frontend/3d_avatar/)):** Three.js head model (`assets/facecap.bin`, 52 ARKit blendshapes) with **real audio-driven lip synchronization**, idle eye blinks/gaze, `thinking` facial state, and bloom post-processing.
+- **2D Particle Sphere HUD ([`frontend/2d_widget/`](frontend/2d_widget/)):** 1,800-particle Fibonacci orb with state colors (`idle` Indigo, `listening` Green, `thinking` Cyan, `speaking` Teal-Green burst) + live session terminal log.
+
+---
+
+## 🚀 Quick Setup & Run
+
+### 1. Desktop Edition (Windows 10 / 11, Python 3.10+)
 ```powershell
 cd backend
 python -m venv venv
 .\venv\Scripts\activate
 pip install -r requirements.txt
 ```
-
-### 3. Configure API Keys
-Copy `.env.example` to `.env` in the `backend/` directory and supply your credentials:
-```env
-GROQ_API_KEY=your_groq_api_key_here
-WEATHER_API_KEY=your_openweather_or_weatherapi_key_here
-NEWS_API_KEY=your_newsapi_org_key_here
-CURRENCY_API_KEY=your_currencyapi_key_here
-MAPBOX_API_KEY=your_mapbox_key_here
-FIREBASE_CREDENTIALS_PATH=friday-4069f-firebase-adminsdk-fbsvc-2df7994540.json
-```
-
-### 4. Run Friday
+Create `backend/.env` with your API keys (`GROQ_API_KEY`, `WEATHER_API_KEY`, `NEWS_API_KEY`, `CURRENCY_API_KEY`, `FIREBASE_CREDENTIALS_PATH`), then launch:
 ```powershell
 python main.py
 ```
-Say **"Hello Friday"** or your wake word to boot up and authenticate!
+> *Notes: Run PowerShell as **Administrator** if toggling Windows WiFi on/off. Start local **Ollama** (`moondream` model) for Screen Vision.*
+
+### 2. Web Edition (Local Test or Vercel + Render)
+```powershell
+cd web/backend
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
+Then open `web/frontend/index.html` in Chrome or Edge (see [**`web/DEPLOYMENT_GUIDE.md`**](web/DEPLOYMENT_GUIDE.md) for cloud hosting).
 
 ---
 
-## 📁 Repository Structure
+<details>
+<summary><b>📁 Click to View Clean Project Structure</b></summary>
 
 ```text
 Friday_v2.9/
-├── README.md                          # Main Project Documentation
-├── assets/
-│   ├── facecap.bin                    # 3D Binary Geometry & 52 Blendshape Target Model
-│   └── friday_logo.png                # App Branding Graphic
+├── README.md                              # Project Overview (this file)
+├── assets/                                # facecap.bin (3D blendshapes) & friday_logo.png
 ├── backend/
-│   ├── controllers/                   # 12 Specialized Automation Controllers
-│   │   ├── alarm_controller.py        # Windows Clock UI automation & time NLP
-│   │   ├── app_controller.py          # Start Menu indexer, fuzzy launch & process kill
-│   │   ├── browser_controller.py      # Chrome tab search, cycling & URL handling
-│   │   ├── code_controller.py         # FPDF2 syntax-highlighted Desktop PDF generator
-│   │   ├── currency_controller.py     # Real-time exchange rates via CurrencyAPI
-│   │   ├── map_controller.py          # OSM Nominatim geocoding & Google Maps launch
-│   │   ├── news_controller.py         # Category top headlines via NewsAPI
-│   │   ├── productivity_controller.py # psutil CPU/RAM/Battery metrics & clipboard
-│   │   ├── system_controller.py       # pycaw volume, netsh WiFi, Bluetooth & Hotspot
-│   │   ├── vision_controller.py       # Screen capture + Ollama Moondream vision LLM
-│   │   ├── weather_controller.py      # WeatherAPI weather conditions & temperature
-│   │   └── whatsapp_controller.py     # Firebase contacts & WhatsApp desktop macros
-│   ├── core/                          # Brain & Speech Processing Engine
-│   │   ├── command_listener.py        # Dual-mode microphone listener & interrupt STT
-│   │   ├── groq_engine.py             # Cloud Groq 120B LLM interface & chat memory
-│   │   ├── mode_manager.py            # Query router (Fast 0ms -> Offline -> Groq Tools)
-│   │   ├── offline_engine.py          # System command executor & multilingual responses
-│   │   └── wake_word.py               # Voice wake word detector
-│   ├── services/                      # Background Support Services
-│   │   ├── app_indexer.py             # Windows Start Menu .lnk scanner
-│   │   ├── language_manager.py        # Interactive trilingual voice selector
-│   │   ├── translator.py              # Fallback deep-translator module
-│   │   ├── tts.py                     # Edge-TTS neural speech + gTTS fallback + Pygame
-│   │   └── ui_server.py               # Asyncio WebSockets event bus (Port 8765)
-│   ├── utils/                         # Configuration & Helper Utilities
-│   │   ├── config.py                  # Environment variable validation
-│   │   ├── constants.py               # Word dictionaries, stop words & regex predicates
-│   │   ├── firebase_util.py           # Central Firebase Firestore client
-│   │   └── helpers.py                 # Time and date formatting utilities
-│   ├── main.py                        # Orchestrator & PyWebview transparent host
-│   ├── requirements.txt               # Python package dependencies
-│   └── friday_commands.html           # Interactive visual command guide
+│   ├── main.py                            # App entry point, security PIN & WebSocket/PyWebview boot
+│   ├── friday_commands.html               # Full Desktop Command Guide (EN / TE / HI)
+│   ├── controllers/                       # 12 Modules: Alarm, App, Browser, Code PDF, Currency,
+│   │                                      # Maps, News, System, Productivity, Vision, Weather, WhatsApp
+│   ├── core/                              # Wake word, dual-mode mic listener, mode_manager,
+│   │                                      # offline_engine & Groq fallback engine (120B / 20B / Qwen)
+│   ├── services/                          # Edge-TTS + gTTS, audio envelope lip-sync, WebSocket bus, Firebase
+│   └── utils/                             # Config, constants, multi-language stop/cancel/sleep guards
 ├── frontend/
-│   ├── 2d_widget/                     # 2D Canvas Particle Sphere Overlay Widget
-│   │   ├── index.html                 # Widget DOM host
-│   │   ├── style.css                  # HUD animations & styling
-│   │   ├── app.js                     # WebSocket receiver & typewriter animator
-│   │   └── particle_engine.js         # Fibonacci sphere physics, waveforms & lasers
-│   └── 3d_avatar/                     # Three.js 3D Holographic Avatar UI
-│       ├── index.html                 # Main PyWebview application page
-│       ├── style.css                  # Dark glassmorphic aesthetic & terminal HUD
-│       └── app.js                     # WebGL rendering, blendshapes, lip-sync & log
-└── web/                               # Cloud Web Edition (Vercel + Render)
-    ├── DEPLOYMENT_GUIDE.md            # Local run & cloud deploy guide
-    ├── backend/                       # FastAPI WebSocket backend (Render)
-    │   ├── main.py                    # /ws endpoint, rate limits & session state
-    │   ├── controllers/               # Browser, code, weather, news, currency, maps, whatsapp
-    │   ├── core/                      # web_mode_manager.py & groq_engine.py
-    │   └── services/                  # web_tts.py (Edge-TTS + gTTS fallback)
-    └── frontend/                      # Static 3D Web UI (Vercel)
-        ├── index.html                 # 3D avatar HUD, quick chips, code & action toasts
-        ├── app.js                     # Hands-free mic, lip-sync, tab tracker & localStorage contacts
-        └── friday_commands.html       # Interactive Web command guide & tester
+│   ├── 3d_avatar/                         # Three.js 3D Avatar + terminal HUD
+│   └── 2d_widget/                         # 2D Fibonacci particle canvas orb
+└── web/
+    ├── DEPLOYMENT_GUIDE.md                # Vercel + Render deployment instructions
+    ├── backend/                           # FastAPI WebSocket backend
+    └── frontend/                          # Browser 3D UI + friday_commands.html
 ```
 
----
-
-## 🏛️ System Architecture
-
-The application runs in two parallel execution planes: a **Python Backend Process** and a **PyWebview Frontend Window** communicating over local WebSockets.
-
-```mermaid
-flowchart TD
-    subgraph Frontend["Frontend Layer (pywebview / Edge Chromium)"]
-        UI_3D["3D Holographic Avatar (Three.js)"]
-        UI_2D["2D Particle Orb Widget (Canvas)"]
-        HUD["Hacker Terminal Session Log"]
-        WS_Client["WebSocket Client (ws://localhost:8765)"]
-        UI_3D --- WS_Client
-        UI_2D --- WS_Client
-        HUD --- WS_Client
-    end
-
-    subgraph Backend["Backend Layer (Python 3.10+)"]
-        MainThread["main.py (PyWebview Window Host)"]
-        DaemonThread["Background Worker Thread (main_loop)"]
-        WSServer["ui_server.py (WebSocket Server Port 8765)"]
-        
-        WakeWord["wake_word.py (Voice Trigger)"]
-        AuthModule["Passcode Verification ('0010')"]
-        LangManager["language_manager.py (EN / TE / HI)"]
-        CommandListener["command_listener.py (Dual-Mode STT)"]
-        ModeManager["mode_manager.py (Router)"]
-        
-        OfflineEng["offline_engine.py (Local Commands)"]
-        GroqEng["groq_engine.py (Groq Cloud 120B LLM)"]
-        TTSModule["tts.py (Edge-TTS / gTTS + Pygame)"]
-    end
-
-    subgraph Controllers["Automation & Integration Controllers"]
-        AlarmC["alarm_controller.py"]
-        AppC["app_controller.py"]
-        BrowserC["browser_controller.py"]
-        CodeC["code_controller.py"]
-        CurrC["currency_controller.py"]
-        MapC["map_controller.py"]
-        NewsC["news_controller.py"]
-        ProdC["productivity_controller.py"]
-        SysC["system_controller.py"]
-        VisionC["vision_controller.py"]
-        WeatherC["weather_controller.py"]
-        WhatsAppC["whatsapp_controller.py"]
-    end
-
-    MainThread -->|Spawns Window| Frontend
-    DaemonThread --> WSServer
-    WSServer <-->|Bi-directional State: idle, listening, thinking, speaking| WS_Client
-    DaemonThread --> WakeWord --> AuthModule --> LangManager --> CommandListener
-    CommandListener --> ModeManager
-    ModeManager -->|Direct Local Match| OfflineEng
-    ModeManager -->|Query & Tools| GroqEng
-    OfflineEng --> Controllers
-    GroqEng --> Controllers
-    ModeManager --> TTSModule
-    OfflineEng --> TTSModule
-    TTSModule -->|State Broadcast| WSServer
-```
+</details>
 
 ---
 
-## 🔒 Startup & Security Gateway
+<div align="center">
 
-When Friday boots up, it executes a strict startup sequence:
-1. **PyWebview Launch**: Launches a 1400x900 frameless, transparent window running the Three.js avatar.
-2. **WebSocket Handshake**: The backend blocks until the frontend connects to `ws://localhost:8765`. A 1.5s pause allows WebGL shaders to compile smoothly before speaking:  
-   > *"Friday is running. Say hello friday to wake me up."*
-3. **Voice Wake Word**: Listens for *"hello friday"*, *"hi friday"*, *"hey friday"*, *"friday"*, or *"ok friday"*.
-4. **Security Passcode Verification**:
-   - Friday speaks: *"Hello Chaitanya. Please say the secret code."*
-   - Listens for passcode **`0010`**. Accepted spoken variations include:  
-     `"0010"`, `"zero zero one zero"`, `"double zero one zero"`, `"zero zero ten"`, `"00ten"`, `"oo10"`, `"001"`.
-   - **Attempt Counter:** The user has **3 attempts**. If incorrect, Friday states *"Wrong code. X attempts left."* If all attempts fail: *"Access denied. Going back to sleep."*
-5. **Language Selection**:
-   - Friday prompts: *"Please choose language. English, Telugu, or Hindi."*
-   - Once chosen, Friday acknowledges natively and enters **Active Command Mode**.
+### 👤 Built by **Chaitanya**
+Powered by **Groq Cloud AI** &bull; **Three.js** &bull; **Microsoft Edge Neural TTS** &bull; **Ollama Moondream** &bull; **Firebase Firestore**
 
----
+*Need exact voice examples? Open [**Desktop Guide**](backend/friday_commands.html) or [**Web Guide**](web/frontend/friday_commands.html).*
 
-## 🎙️ Dual-Mode Speech Listener & Interrupts
-
-Friday implements dynamic microphone sensitivity in `command_listener.py` to allow the user to interrupt Friday even while she is speaking through the speakers:
-
-| Parameter | Normal Mode (Friday is Silent) | Interrupt Mode (Friday is Speaking) |
-| :--- | :--- | :--- |
-| **Energy Threshold** | `200` (Sensitive to subtle voice) | `240` (Balances speech vs speaker echo) |
-| **Pause Threshold** | `0.75` seconds | `0.45` seconds |
-| **Non-speaking Duration** | `0.40` seconds | `0.30` seconds |
-| **Listen Timeout** | `6.0` seconds | `2.0` seconds |
-| **Phrase Time Limit** | `10.0` seconds | `2.2` seconds |
-| **Command Acceptance** | Full vocabulary & complex queries | **Strictly** Interrupts: Stop, Cancel, Exit |
-
-### Interrupt Word Classes (2- or 3-Word Phrases):
-- **🛑 Hard Stop (`is_stop_command` + echo-aware interrupt matching)**:  
-  *"stop speaking"*, *"stop talking"*, *"please stop"*, *"just stop"*, *"stop now"*, *"stop it"*, *"stop stop"*, *"shut up"*, *"be quiet"*, *"that's enough"*, *"ఆపు ఆపు"*, *"మాట్లాడటం ఆపు"*, *"చాలు ఆపు"*, *"ఆపండి"*, *"बोलना बंद करो"*, *"बंद करो"*, *"चुप रहो"*, *"बस करो"*, *"रुको रुको"*.  
-  *Immediately stops audio playback (even before audio finishes generating) and clears any pending action.*
-- **🔄 Soft Cancel (`is_cancel_command`)**:  
-  *"cancel command"*, *"cancel that"*, *"cancel it"*, *"cancel now"*, *"please cancel"*, *"never mind"*, *"ignore that"*, *"forget it"*, *"my mistake"*, *"that's wrong"*, *"క్యాన్సల్ చేయి"*, *"రద్దు చేయి"*, *"వద్దు ఆపు"*, *"అవసరం లేదు"*, *"कैंसिल करो"*, *"रद्द करो"*, *"माफ करना"*, *"छोड़ दो"*, *"रहने दो"*.  
-  *Single-word `"cancel"` is disabled so it never triggers by mistake. Clears pending confirmations/drafts and returns to listening.*
-- **💤 Sleep / Exit (`is_exit_command`)**:  
-  *"sleep friday"*, *"goodbye friday"*, *"good night friday"*, *"go to sleep"*, *"sleep now"*, *"exit"*, *"స్లీప్ ఫ్రైడే"*, *"గుడ్ నైట్ ఫ్రైడే"*, *"నిద్రపో ఫ్రైడే"*, *"स्लीप फ्राइडे"*, *"गुड नाइट फ्राइडे"*, *"अलविदा फ्राइडे"*.  
-  *Shuts down the active session and re-arms wake word detection.*
-- **🛡️ Self-Voice Echo Filter**:  
-  Contains 30+ spoken prompt substrings across EN, TE, HI. If the microphone picks up Friday's own voice from speakers, it is automatically discarded.
-
----
-
-## 🧠 Query Routing Hierarchy
-
-Every voice command traverses an intelligent priority pipeline:
-
-```mermaid
-flowchart TD
-    Q["User Voice Input (Query, Lang)"] --> Step1{"1. Fast Response Layer?"}
-    Step1 -- Yes --> FastResp["Instant Spoken Reply (0ms Latency)"]
-    Step1 -- No --> Step2{"2. Offline Engine Match?"}
-    
-    Step2 -- Handled --> Done["Execution Finished"]
-    Step2 -- Unhandled --> Step3["3. Groq Cloud LLM (openai/gpt-oss-120b)"]
-    
-    Step3 --> Step4{"Contains Code Blocks (```)?"}
-    Step4 -- Yes --> CodePDF["Intercept -> Prompt Language -> Save PDF to Desktop"]
-    Step4 -- No --> Step5{"Contains Tool Tags [TAG]?"}
-    
-    Step5 -- [VISION] --> VisionAct["capture_and_describe() (Moondream/Ollama)"]
-    Step5 -- [SEARCH] --> SearchAct["search_query() (Google Chrome)"]
-    Step5 -- [WEATHER] --> WeatherAct["get_weather() (WeatherAPI)"]
-    Step5 -- [NEWS] --> NewsAct["get_news() (NewsAPI)"]
-    Step5 -- [MAPS] --> MapsAct["open_map() (OSM Nominatim)"]
-    Step5 -- [CURRENCY] --> CurrAct["convert_currency() (CurrencyAPI)"]
-    Step5 -- [WHATSAPP_*] --> WAAct["WhatsApp Chat / Call / Contact"]
-    Step5 -- [SYSTEM] --> SysAct["get_system_status() (psutil)"]
-    Step5 -- [CODE] --> CodeFlow["Set PENDING_CODE_DATA -> Prompt Language"]
-    Step5 -- Pure Text --> DirectSpeak["Speak Native Fluent Text"]
-```
-
-1. **Fast Response Layer (0ms Latency)**: Instant replies for greetings and pleasantries (*"hi"*, *"hello"*, *"how are you"*, *"what can you do"*, *"thank you"*, *"bye"*).
-2. **Offline System Engine**: Directly handles local actions (time, date, day, alarms, applications, website shortcuts, volume, WiFi, Bluetooth, hotspot, screenshots).
-3. **Groq Cloud 120B Model**: Handles world knowledge, reasoning, and context. Friday speaks directly from internal knowledge and only triggers search when explicitly commanded.
-4. **Agentic Tool Tags**: Emits structured tags (`[VISION]`, `[SEARCH]`, `[WEATHER]`, `[NEWS]`, `[MAPS]`, `[CURRENCY]`, `[WHATSAPP_*]`, `[SYSTEM]`, `[CODE]`) which trigger local Python controllers.
-5. **Code Silencing & PDF Generation**: Markdown code blocks (` ``` `) are automatically intercepted and suppressed from being read aloud; instead, a polished syntax PDF is compiled directly to the Desktop.
-
----
-
-## 🛠️ Deep Dive: The 12 Automation Controllers
-
-| Controller | Source File | Description & Technical Implementation |
-| :--- | :--- | :--- |
-| **Alarm** | `alarm_controller.py` | Multi-lingual NLP time parser (EN, TE, HI numbers, no-space `7:30pm`, dot/colon-less times, TE/HI AM/PM transliterations). Automates native Windows Clock (`ms-clock:`) with discrete `p`/`a` key presses so AM/PM is set reliably. |
-| **App Launcher** | `app_controller.py` | Scans Windows Start Menu `.lnk` files on launch. Supports spoken aliases (*"vs code"* -> *"visual studio code"*) and multi-lingual names (*"వాట్సాప్"* -> *"whatsapp"*). Uses `difflib.get_close_matches` (cutoff 0.6) for fuzzy matching. Closes processes safely using PowerShell COM for Explorer and `taskkill` for Win32 apps with safety confirmation prompts. |
-| **Browser** | `browser_controller.py` | Manages Chrome web navigation. Maps 12+ top websites, supports custom domains, performs Google searches, and iterates through up to 20 Chrome tabs using `Ctrl+Tab` to locate and close specific website tabs with `Ctrl+W`. |
-| **Code PDF** | `code_controller.py` | Custom `FPDF2` engine formatting generated code into dark-mode syntax sheets. Features language accent banners (Python Blue, JS Yellow, Java Orange, C++ Steel Blue, HTML Red, PHP Purple), alternating line background fills, Courier line numbering, continuation wrap arrows, and desktop file export. |
-| **Currency** | `currency_controller.py` | Converts live rates via CurrencyAPI. **Desktop** supports `USD, INR, EUR, GBP, JPY` (5 currencies). **Web** supports `USD, INR, EUR, GBP, JPY, AUD, CAD, AED, SGD, CHF, CNY, SAR, KRW` (13 currencies). |
-| **Maps** | `map_controller.py` | Uses OpenStreetMap Nominatim Geocoding API to resolve coordinates without requiring an API key. Uses a Chrome user-agent header to bypass bot blocks, then opens Google Maps directly at the exact latitude/longitude. |
-| **News** | `news_controller.py` | Queries NewsAPI for top 3 headlines across 7 categories (`business`, `entertainment`, `general`, `health`, `science`, `sports`, `technology`). Strips publisher tags and reads headlines as spoken numbers. |
-| **Productivity** | `productivity_controller.py` | Inspects system hardware diagnostics via `psutil` (CPU percentage, RAM utilization, Battery level). Reads text from the Windows clipboard via `pyperclip.paste()` with length-capping safety. |
-| **System** | `system_controller.py` | Adjusts master Windows audio using Windows Core Audio API (`pycaw` `.EndpointVolume`). Controls WiFi state via `netsh` interface queries (with confirmation for disabling, and reports cleanly if Windows Administrator permission is needed), and opens Windows Bluetooth and Mobile Hotspot settings URIs. |
-| **Vision** | `vision_controller.py` | Screen inspection via `pyautogui.screenshot()`. Encodes the image to Base64 and sends it to a local Ollama instance running the `moondream` vision model at `http://localhost:11434/api/generate` (with friendly offline/timeout feedback). Deletes temporary files immediately. |
-| **Weather** | `weather_controller.py` | Fetches live weather conditions, city name, and Celsius temperatures from WeatherAPI.com. |
-| **WhatsApp** | `whatsapp_controller.py` | **Windows Desktop Version:** Saves/updates contacts in Firebase (with caching and automatic `+91` formatting for 10-digit numbers). Supports one-shot sending and listen-until-send multi-line dictation (`read message`, `undo message`, `clear message`, `cancel message`, `send message`). Safely locates the real WhatsApp Desktop window and clicks the real Send, Voice Call, Video Call, Decline, or End Call button (including restoring minimized or floating call windows). No hardcoded screen clicks or blind `Escape` key presses. **Web Version (`web/backend/controllers/whatsapp_controller.py`):** Saves contacts privately inside the user's browser, supports all 5 draft commands, opens WhatsApp with the message already typed in, and opens the chat (+ normal Phone Call button for voice) for 1-click calling. |
-
----
-
-## 🔊 Speech Synthesis & Audio Engine
-
-Friday's audio pipeline in `tts.py` provides natural neural speech with interruptibility and echo safety:
-- **Neural Voices:**
-  - English (`en`): `en-US-GuyNeural`
-  - Telugu (`te`): `te-IN-MohanNeural`
-  - Hindi (`hi`): `hi-IN-MadhurNeural`
-- **Fallback:** If `edge-tts` is unavailable, gracefully falls back to `gTTS`.
-- **Text Cleaner:** Cleans markdown syntax (`**bold**`, `*italic*`, `### headers`, bullets) before synthesis so Friday speaks naturally.
-- **Resource Management:** Automatically calls `pygame.mixer.music.unload()` and deletes temporary MP3 files to prevent Windows audio handle locks.
-- **Echo-Settle Buffer:** Enforces a 1.2-second settling pause after speaking to ensure speaker reverberations do not trigger the microphone.
-
----
-
-## 🎨 Frontend Visual Engines
-
-### 1. 3D Holographic Avatar Engine (`frontend/3d_avatar/`)
-- Built on Three.js (v0.160.0) with an OrbitControls camera framed in portrait composition.
-- Loads binary geometry model `assets/facecap.bin` containing Apple ARKit standard 52 facial blendshapes.
-- Post-processing pipeline with `EffectComposer`, `UnrealBloomPass` (emissive cyan edge glow), and `FXAAShader`.
-- **Procedural Blendshape Lip-Sync:** Multi-frequency sine waves drive `jawOpen` and mouth shape morphs (`mouthFunnel`, `mouthPucker`, `mouthSmile`, `mouthStretch`) scaled to speech duration.
-- **Idle Lifelike Behaviors:** Automatic eye blinking (every 2–5s) and random micro-saccade eye gaze shifts.
-- **Emotional Presets:** 6 emotional states (`neutral`, `happy`, `sad`, `surprised`, `angry`, `thinking`) with smooth lerp interpolation.
-- **Hacker Terminal HUD:** Real-time scrolling session log showing all user prompts and assistant replies.
-
-### 2. 2D Particle Sphere Widget (`frontend/2d_widget/`)
-- Dual-layer HTML5 Canvas embedded inside the 3D viewport.
-- **Fibonacci Uniform Distribution:** 1,800 particles distributed evenly across a 3D sphere using the Golden Ratio spiral.
-- **Physics Engine:** Hooke's Law spring physics (`spring: 0.04`, `damping: 0.88`) with rotation inertia and interactive mouse ripple shockwaves.
-- **Dynamic State Morphing:**
-  - `idle`: Deep Indigo-Blue aurora (`hue: 220`), radius 1.25x, calm waveform.
-  - `listening`: Vibrant Green aurora (`hue: 150`), radius 1.0x, responsive audio waves.
-  - `thinking`: Electric Cyan aurora (`hue: 185`), radius 0.8x, gentle pulsing.
-  - `speaking`: Teal-Green aurora (`hue: 160`), radius 1.55x, active audio waves; triggers a particle explosion burst on entry.
-- **Sci-Fi HUD Elements:** Radial rings, rotating dashed arcs, system battery/power meters, and a holographic laser scanner sweeping across the orb.
-
----
-
-## 📖 Multilingual Command Directory
-
-| Domain | Action / Intent | English (`en`) | Telugu (`te`) | Hindi (`hi`) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Startup** | Wake Word | *"hello friday"*, *"hi friday"*, *"friday"* | *"హలో ఫ్రైడే"* | *"हेलो फ्राइडे"* |
-| **Startup** | Security Passcode | *"0010"*, *"zero zero one zero"*, *"001"* | *"0010"* | *"0010"* |
-| **Control** | Hard Stop Speech | *"stop speaking"*, *"stop talking"*, *"please stop"*, *"stop now"*, *"shut up"*, *"be quiet"* | *"ఆపు ఆపు"*, *"మాట్లాడటం ఆపు"*, *"చాలు ఆపు"*, *"ఆపండి"* | *"बोलना बंद करो"*, *"बंद करो"*, *"चुप रहो"*, *"बस करो"*, *"रुको रुको"* |
-| **Control** | Soft Cancel | *"cancel command"*, *"cancel that"*, *"cancel it"*, *"please cancel"*, *"never mind"*, *"ignore that"* | *"క్యాన్సల్ చేయి"*, *"రద్దు చేయి"*, *"వద్దు ఆపు"*, *"అవసరం లేదు"* | *"कैंसिल करो"*, *"रद्द करो"*, *"माफ करना"*, *"छोड़ दो"*, *"रहने दो"* |
-| **Control** | Deactivate / Sleep | *"sleep friday"*, *"goodbye friday"*, *"good night friday"*, *"go to sleep"* | *"స్లీప్ ఫ్రైడే"*, *"గుడ్ నైట్ ఫ్రైడే"*, *"నిద్రపో ఫ్రైడే"* | *"स्लीप फ्राइडे"*, *"गुड नाइट फ्राइडे"*, *"अलविदा फ्राइडे"* |
-| **Identity** | Who Are You | *"who are you"*, *"what is your name"* | *"నువ్వు ఎవరు"*, *"నీ పేరు ఏమిటి"* | *"तुम कौन हो"*, *"तुम्हारा नाम क्या है"* |
-| **Identity** | Who Created You | *"who created you"*, *"who made you"* | *"నిన్ను ఎవరు సృష్టించారు"* | *"तुम्हें किसने बनाया"* |
-| **Clock** | Spoken Time | *"what time is it"*, *"time"* | *"సమయం ఎంత"*, *"టైమ్"* | *"क्या समय हुआ है"*, *"समय"* |
-| **Clock** | Calendar Date | *"what is today's date"*, *"date"* | *"ఈ రోజు తేదీ ఎంత"*, *"తేదీ"* | *"आज क्या तारीख है"*, *"तारीख"* |
-| **Clock** | Day of the Week | *"what day is it today"* | *"ఈ రోజు ఏ వారం"* | *"आज कौन सा दिन है"* |
-| **Clock** | Set Windows Alarm | *"set alarm for 7:00 AM"*, *"wake me at 6 AM"* | *"7 గంటలకు అలారం పెట్టు"* | *"7 बजे अलार्म लगाओ"* |
-| **Apps** | Launch App | *"open chrome"*, *"open notepad"*, *"open vs code"* | *"ఓపెన్ క్రోమ్"*, *"ఓపెన్ వాట్సాప్"* | *"क्रोम खोलो"*, *"कैलकुलेटर खोलो"* (also *"खोलो क्रोम"*) |
-| **Apps** | Terminate App | *"close chrome"*, *"close notepad"* | *"క్లోజ్ క్రోమ్"*, *"క్లోజ్ వాట్సాప్"* | *"क्रोम बंद करो"*, *"व्हाट्सएप बंद करो"* |
-| **Web** | Open Website (Direct or 2-Step `en-IN`) | *"open youtube website"*, *"open linkedin"*, *"open website"* | *"లింక్డ్ఇన్ ఓపెన్ చెయ్"*, *"ఓపెన్ గూగుల్ వెబ్‌సైట్"*, *"వెబ్సైట్ ఓపెన్ చేయి"* | *"यूट्यूब वेबसाइट खोलो"*, *"लिंक्डइन खोलो"*, *"वेबसाइट खोलो"* |
-| **Web** | Close Web Tab (1 Clean Pass) | *"close youtube website"*, *"close website"* | *"క్లోజ్ యూట్యూబ్ వెబ్‌సైట్"*, *"వెబ్సైట్ క్లోజ్ చేయి"* | *"यूट्यूब वेबसाइट बंद करो"*, *"वेबसाइट बंद करो"* |
-| **Web** | Google Search | *"search for AI news"*, *"google python tutorials"* | *"సెర్చ్ చేయి తాజా వార్తలు"* | *"गूगल पर सर्च करो"* |
-| **Hardware** | Master Volume | *"set volume to 30 / 50 / 75 / 100 percent"*, *"increase volume"*, *"decrease volume"* | *"వాల్యూమ్ 30 / 50 / 75 / 100 శాతం"*, *"వాల్యూమ్ పెంచు"* | *"वॉल्यूम 30 / 50 / 75 / 100 प्रतिशत"*, *"आवाज़ बढ़ाओ"*, *"आवाज़ कम करो"* |
-| **Hardware** | WiFi Toggle | *"wifi on"*, *"wifi off"* (requires confirmation) | *"వైఫై ఆన్ చేయి"*, *"వైఫై ఆఫ్ చేయి"* | *"वाईफाई चालू करो"*, *"बंद करो"* |
-| **Hardware** | Bluetooth / Hotspot | *"bluetooth"*, *"hotspot"* | *"బ్లూటూత్"*, *"హాట్‌స్పాట్"* | *"ब्लूटूथ"*, *"हॉटस्पॉट"* |
-| **Hardware** | Take Screenshot | *"take a screenshot"*, *"screenshot"* | *"స్క్రీన్ షాట్ తీయి"* | *"स्क्रीनशॉट लो"* |
-| **Diagnostics**| System Health | *"system status"*, *"how is my CPU"* | *"సిస్టమ్ స్టేటస్"* | *"सिस्टम स्थिति"* |
-| **Diagnostics**| Read Clipboard | *"read my clipboard"*, *"clipboard"* | *"క్లిప్‌బోర్డ్ చదువు"* | *"क्लिपबोर्ड में क्या है"* |
-| **Internet** | Live Weather | *"weather in Hyderabad"* | *"హైదరాబాద్ లో వాతావరణం ఎలా ఉంది"* | *"दिल्ली में मौसम कैसा है"* |
-| **Internet** | Top Headlines | *"technology news"*, *"sports news"* | *"క్రీడా వార్తలు"* | *"टेक्नोलॉजी न्यूज़"* |
-| **Internet** | Map Location | *"show Hyderabad on map"*, *"navigate to airport"* | *"మ్యాప్స్ లో చార్మినార్ చూపించు"* | *"नक्शे पर ताजमहल दिखाओ"* |
-| **Internet** | Currency Rates | *"convert 50 USD to INR"* | *"50 డాలర్లను రూపాయల్లోకి మార్చు"* | *"100 डॉलर को रुपये में बदलो"* |
-| **WhatsApp** | Save Contact (Step-by-Step, EN-only) | *"save contact number"* → Name (`read`/`undo`/`clear`/`cancel`/`save contact name`) → Number (`read`/`undo`/`clear`/`cancel`/`save contact number`) | Uses English prompts & `en-IN` across all languages (triggers work from TE/HI) | Uses English prompts & `en-IN` across all languages (triggers work from TE/HI) |
-| **WhatsApp** | Save Contact (One-Shot) | *"save contact Mom with number 9876543210"* | Runs & replies in English (`save contact...`) | Runs & replies in English (`save contact...`) |
-| **WhatsApp** | Send Message Immediately | *"send whatsapp message to Mom saying I am home"* | Runs & replies in English | Runs & replies in English |
-| **WhatsApp** | Start Multi-Line Draft | *"send a whatsapp message to Mom"* → dictate lines (`read`/`undo`/`clear`/`cancel`/`send message`) | Runs & listens in English (`send message`) | Runs & listens in English (`send message`) |
-| **WhatsApp** | Voice Call / Video Call / Reject | *"call Mom on whatsapp"*, *"video call Mom on whatsapp"*, *"reject call"* | Spoken & confirmed in English | Spoken & confirmed in English |
-| **Vision** | Screen OCR / Vision | *"what is on my screen"*, *"describe my screen"* | *"నా స్క్రీన్ మీద ఏముంది"* | *"मेरी स्क्रीन पर क्या है"* |
-| **Coding** | Generate Code to PDF (Always Prompts Language) | *"I want a code for a palindrome number"* → reply *"python"* | *"palindrome number కి కోడ్ రాయి"* → *"python"* | *"palindrome number के लिए कोड लिखो"* → *"python"* |
-
----
-
-## 📄 License & Attribution
-
-- **Creator:** Chaitanya
-- **Frontend Engine:** Three.js, HTML5 Canvas
-- **LLM Engine:** Groq Cloud (`openai/gpt-oss-120b`)
-- **Speech Engine:** Microsoft Edge Neural TTS & Google Speech Recognition
-- **Vision Model:** Moondream via Ollama
-- **Database:** Google Firebase Firestore
+</div>
