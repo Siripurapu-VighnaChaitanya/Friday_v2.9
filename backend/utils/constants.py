@@ -1,3 +1,5 @@
+import re
+
 # constants.py
 
 # ================== LANGUAGE KEYWORDS ==================
@@ -168,6 +170,75 @@ def is_exit_command(text: str) -> bool:
     if any(t.startswith(phrase + " ") or t.endswith(" " + phrase) for phrase in EXIT_WORDS):
         return True
     return False
+
+# ================== ECHO-AWARE INTERRUPT DETECTION (WHILE SPEAKING) ==================
+_INTERRUPT_STOP_PHRASES = (
+    "stop speaking", "stop talking", "please stop", "just stop", "okay stop",
+    "friday stop", "stop friday", "stop it", "stop now", "shut up",
+    "be quiet", "quiet please", "that's enough", "thats enough", "enough now",
+    "hold on", "stop", "halt", "hush", "quiet", "pause",
+    "ఆపు ఆపు", "మాట్లాడటం ఆపు", "చాలు ఆపు", "ఆపు", "ఆపండి", "చాలు", "రుకో",
+    "बोलना बंद करो", "बंद करो", "चुप रहो", "बस करो", "रुक जाओ", "रोक दो",
+    "रुको रुको", "रुको", "बस बस", "बस", "चुप",
+)
+
+_INTERRUPT_CANCEL_PHRASES = (
+    "never mind", "nevermind", "ignore that", "forget it", "my mistake",
+    "that's wrong", "no need", "cancel that", "cancel it", "cancel",
+    "sorry", "abort", "dismiss",
+    "క్షమించండి", "క్యాన్సల్", "వద్దు", "రద్దు", "వదిలేయ్",
+    "माफ करना", "कैंसिल", "छोड़ो", "रद्द करो", "रहने दो",
+)
+
+_INTERRUPT_EXIT_PHRASES = (
+    "go to sleep", "goodbye friday", "good night friday", "sleep now",
+    "friday exit", "bye friday", "close friday", "goodbye", "exit",
+    "నిద్ర", "గుడ్ నైట్", "వెళ్ళు", "ముగించు",
+    "सो जाओ", "गुड नाइट", "बंद हो जाओ",
+)
+
+
+def _count_phrase(text: str, phrase: str) -> int:
+    if not text or not phrase:
+        return 0
+    if phrase.isascii():
+        return len(re.findall(rf'\b{re.escape(phrase)}\b', text))
+    return text.count(phrase)
+
+
+def match_interrupt_command(text: str, current_spoken_text: str = "") -> str | None:
+    """
+    Used ONLY while Friday is actively speaking.
+    Returns canonical 'stop', 'cancel', 'exit', or None.
+    Compares interrupt phrase counts against CURRENT_TEXT so:
+      - User saying single-word 'stop' / 'cancel' (even mixed with speaker echo) ALWAYS triggers.
+      - Friday's own spoken sentence echoing back (e.g. 'bus stop') does NOT self-interrupt.
+    """
+    if not text:
+        return None
+    heard = text.lower().strip().rstrip('.!?,')
+    spoken = (current_spoken_text or "").lower()
+
+    # Exact short commands always win immediately
+    if heard in ("stop", "stop stop", "stop stop stop", "shut up", "be quiet", "ఆపు", "ఆపండి", "रुको", "बस करो"):
+        return "stop"
+    if heard in ("cancel", "cancel cancel", "never mind", "nevermind", "క్యాన్సల్", "వద్దు", "कैंसिल", "छोड़ो"):
+        return "cancel"
+
+    # Check if heard audio contains any interrupt phrase MORE times than Friday's own text
+    for phrase in _INTERRUPT_STOP_PHRASES:
+        if _count_phrase(heard, phrase) > _count_phrase(spoken, phrase):
+            return "stop"
+
+    for phrase in _INTERRUPT_CANCEL_PHRASES:
+        if _count_phrase(heard, phrase) > _count_phrase(spoken, phrase):
+            return "cancel"
+
+    for phrase in _INTERRUPT_EXIT_PHRASES:
+        if _count_phrase(heard, phrase) > _count_phrase(spoken, phrase):
+            return "exit"
+
+    return None
 
 # ================== VOICE FILTER PROMPTS ==================
 # Fragments of Friday's own voice output — used to filter mic echo/self-hearing

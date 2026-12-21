@@ -11,6 +11,7 @@ from services.ui_server import update_ui_state
 
 IS_SPEAKING = False
 STOP_REQUESTED = False
+CURRENT_TEXT = ""
 _lock = threading.Lock()
 
 # ================= VOICE MAPPING =================
@@ -24,15 +25,16 @@ pygame.mixer.init()
 
 # ================= STOP SPEAKING =================
 def stop_speaking():
-    global STOP_REQUESTED, IS_SPEAKING
+    global STOP_REQUESTED, IS_SPEAKING, CURRENT_TEXT
     STOP_REQUESTED = True
+    CURRENT_TEXT = ""
     try:
         pygame.mixer.music.stop()
         pygame.mixer.music.unload() # Force unload on Windows to clear buffer
-        IS_SPEAKING = False # Reset immediately to allow new commands
-        update_ui_state("idle")
-    except:
+    except Exception:
         pass
+    IS_SPEAKING = False # Reset immediately to allow new commands
+    update_ui_state("idle")
 
 # ================= ASYNC EDGE-TTS HELPER =================
 async def _generate_edge_tts(text, voice, output_path):
@@ -90,16 +92,21 @@ def speak(text, lang="en"):
 
     print("Friday:", text)
 
+    global CURRENT_TEXT
+    CURRENT_TEXT = text.lower()
     IS_SPEAKING = True
     STOP_REQUESTED = False
     update_ui_state("thinking")  # Show "thinking" while audio is being generated
 
     def _run():
-        global IS_SPEAKING, STOP_REQUESTED
+        global IS_SPEAKING, STOP_REQUESTED, CURRENT_TEXT
         
         with _lock:
             audio_path = None
             try:
+                if STOP_REQUESTED:
+                    return
+
                 # 1️⃣ CREATE TEMP FILE
                 with tempfile.NamedTemporaryFile(delete=False, suffix=".mp3") as f:
                     audio_path = f.name
@@ -114,13 +121,21 @@ def speak(text, lang="en"):
                     print(f"⚠️ Edge-TTS failed, falling back to gTTS: {e}")
                     success = False
 
+                if STOP_REQUESTED:
+                    return
+
                 # 3️⃣ FALLBACK TO gTTS (STANDARD)
                 if not success:
                     tts = gTTS(text=text, lang=lang)
                     tts.save(audio_path)
 
+                if STOP_REQUESTED:
+                    return
+
                 # 4. PLAYBACK - Broadcast 'speaking' RIGHT when audio starts
                 pygame.mixer.music.load(audio_path)
+                if STOP_REQUESTED:
+                    return
                 update_ui_state("speaking", message=text)
                 pygame.mixer.music.play()
 
@@ -129,9 +144,15 @@ def speak(text, lang="en"):
                         pygame.mixer.music.stop()
                         break
                     time.sleep(0.05)
-                
-                if not STOP_REQUESTED:
-                    time.sleep(1.2)  # Extended echo-settle buffer (was 0.6s)
+
+                # Clear speaking flag right after audio ends so next single-word command works fast
+                IS_SPEAKING = False
+                CURRENT_TEXT = ""
+
+                # Short interruptible echo-settle pause
+                settle_end = time.time() + 0.6
+                while not STOP_REQUESTED and time.time() < settle_end:
+                    time.sleep(0.05)
 
             except Exception as e:
                 print("❌ TTS Error:", e)
@@ -144,6 +165,7 @@ def speak(text, lang="en"):
                     except:
                         pass
                 IS_SPEAKING = False
+                CURRENT_TEXT = ""
                 update_ui_state("idle")
 
     threading.Thread(target=_run, daemon=True).start()
