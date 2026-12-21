@@ -4,6 +4,7 @@ import difflib   # 🔴 FUZZY: new import
 from services.app_indexer import build_app_index
 from services.tts import speak
 from controllers.browser_controller import open_website
+from utils.constants import normalize_command_text
 
 # ================== LOAD APPS ==================
 APP_INDEX = build_app_index()
@@ -30,21 +31,61 @@ APP_ALIASES = {
 LANG_APP_MAP = {
     # ---------- Telugu ----------
     "వాట్సాప్": "whatsapp",
+    "వాట్సప్": "whatsapp",
+    "వాట్స్అప్": "whatsapp",
+    "వాట్స్ యాప్": "whatsapp",
     "ఫైల్ మేనేజర్": "file manager",
     "ఫైల్ ఎక్స్ప్లోరర్": "file explorer",
+    "ఫైల్ ఎక్స్‌ప్లోరర్": "file explorer",
+    "గూగుల్ క్రోమ్": "chrome",
     "క్రోమ్": "chrome",
     "క్యాలిక్యులేటర్": "calculator",
+    "కాలిక్యులేటర్": "calculator",
+    "క్యాలిక్యూలేటర్": "calculator",
+    "కాల్క్యులేటర్": "calculator",
     "కెమెరా": "camera",
     "నోట్ప్యాడ్": "notepad",
+    "నోట్‌ప్యాడ్": "notepad",
+    "నోట్ పాడ్": "notepad",
+    "నోట్ ప్యాడ్": "notepad",
+    "నోట్‌పాడ్": "notepad",
+    "నోట్పాడ్": "notepad",
+    "సెట్టింగ్స్": "settings",
+    "సెట్టింగ్": "settings",
+    "టాస్క్ మేనేజర్": "task manager",
+    "వీఎస్ కోడ్": "visual studio code",
+    "విఎస్ కోడ్": "visual studio code",
+    "కోపైలట్": "copilot",
+    "కో పైలట్": "copilot",
+    "పవర్ పాయింట్": "powerpoint",
+    "పవర్‌పాయింట్": "powerpoint",
+    "ఎక్సెల్": "excel",
+    "వర్డ్": "word",
 
     # ---------- Hindi ----------
     "व्हाट्सएप": "whatsapp",
+    "व्हाट्स ऐप": "whatsapp",
+    "वॉट्सऐप": "whatsapp",
+    "वॉट्सएप": "whatsapp",
     "फाइल मैनेजर": "file manager",
     "फाइल एक्सप्लोरर": "file explorer",
+    "गूगल क्रोम": "chrome",
     "क्रोम": "chrome",
     "कैलकुलेटर": "calculator",
+    "कैलक्युलेटर": "calculator",
     "कैमरा": "camera",
     "नोटपैड": "notepad",
+    "नोट पैड": "notepad",
+    "सेटिंग्स": "settings",
+    "सेटिंग": "settings",
+    "टास्क मैनेजर": "task manager",
+    "वीएस कोड": "visual studio code",
+    "वी एस कोड": "visual studio code",
+    "कोपायलट": "copilot",
+    "पावर पॉइंट": "powerpoint",
+    "पावरपॉइंट": "powerpoint",
+    "एक्सेल": "excel",
+    "वर्ड": "word",
 }
 
 # ================== SYSTEM APPS (OPEN) ==================
@@ -76,7 +117,7 @@ APP_PROCESS_MAP = {
 
 # ================== NORMALIZE APP NAME ==================
 def normalize_app_name(spoken: str) -> str:
-    spoken = spoken.lower().strip()
+    spoken = normalize_command_text(spoken)
 
     # 1️⃣ Language map (Telugu / Hindi)
     for local_name, english_name in LANG_APP_MAP.items():

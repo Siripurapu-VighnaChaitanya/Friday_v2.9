@@ -12,6 +12,7 @@ from controllers.map_controller import locate_place
 from controllers.code_controller import generate_code_pdf
 from controllers.browser_controller import resolve_website, build_search_url, parse_close_target
 from controllers.whatsapp_controller import (
+    normalize_multilang_text,
     normalize_phone,
     find_web_contact,
     build_whatsapp_message_links,
@@ -912,8 +913,13 @@ def handle_web_query(
             )
         }
 
-    # 5. Direct Website Opening (Zero-Token Fast Path, matching Desktop experience)
-    if q_lower.startswith(OPEN_PREFIXES) and not any(q_lower.startswith(p) for p in NON_SITE_OPEN_PHRASES):
+    # 5. Direct Website Opening (Zero-Token Fast Path, EN/TE/HI word orders)
+    q_cmd = normalize_multilang_text(q_lower)
+    is_open_cmd = (
+        q_cmd.startswith(OPEN_PREFIXES)
+        or q_cmd.endswith((" ఓపెన్ చేయి", " తెరువు", " खोलो", " ओपन करो"))
+    )
+    if is_open_cmd and not any(q_cmd.startswith(p) for p in NON_SITE_OPEN_PHRASES):
         label, url = resolve_website(query)
         spoken = _localize(
             lang,
@@ -931,8 +937,12 @@ def handle_web_query(
             },
         }
 
-    # 5b. Safe Website / Tab Closing (Zero-Token Fast Path, tracked tabs only)
-    if q_lower.startswith(CLOSE_PREFIXES):
+    # 5b. Safe Website / Tab Closing (Zero-Token Fast Path, EN/TE/HI word orders)
+    is_close_cmd = (
+        q_cmd.startswith(CLOSE_PREFIXES)
+        or q_cmd.endswith((" క్లోజ్ చేయి", " మూసేయి", " బంద్ చేయి", " बंद करो", " क्लोज करो"))
+    )
+    if is_close_cmd:
         return _handle_close_website(query, open_tabs, lang)
 
     # 6. Explicit Google Search Fast Path

@@ -89,7 +89,13 @@ def listen_for_command(lang="en"):
             interrupt = match_interrupt_command(text, tts.CURRENT_TEXT)
             if interrupt:
                 print(f"Interrupt command detected ({interrupt}) from: '{text}'")
-                return interrupt
+                # Return canonical multi-word phrases so main.py always matches locally (never hits Groq)
+                canonical_map = {
+                    "stop": "stop speaking",
+                    "cancel": "cancel command",
+                    "exit": "friday exit",
+                }
+                return canonical_map.get(interrupt, interrupt)
             else:
                 # Ignore Friday's own voice echo while speaking
                 return None

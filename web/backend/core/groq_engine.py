@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import requests
 import datetime
@@ -147,9 +148,14 @@ def get_groq_response(query: str, chat_history: list, lang: str = "en") -> tuple
     target_language = language_map.get(lang, "English")
 
     current_time = datetime.datetime.now().strftime("%A, %B %d, %Y, %I:%M %p")
+    script_rules = {
+        "en": "Respond strictly in clear English only, ending politely with ', sir.'",
+        "te": "Respond strictly in pure Telugu script (తెలుగు) only, ending politely with ' సార్.' — NEVER write English 'sir'.",
+        "hi": "Respond strictly in pure Hindi Devanagari script (हिंदी) only, ending politely with ' सर।' — NEVER write English 'sir'.",
+    }
     language_rule = (
         f"\n\nLANGUAGE RULE:\n"
-        f"- Respond natively in fluent {target_language}.\n"
+        f"- Active language: {target_language}. {script_rules.get(lang, script_rules['en'])}\n"
         f"- If emitting a [TOOL_TAG], keep the tag and arguments strictly in English on the first line."
     )
 
@@ -159,7 +165,12 @@ def get_groq_response(query: str, chat_history: list, lang: str = "en") -> tuple
         {"role": "user", "content": query},
     ]
 
-    return call_groq_chat(messages, max_tokens=450, temperature=0.2, prefer_fast=False)
+    reply, err = call_groq_chat(messages, max_tokens=450, temperature=0.2, prefer_fast=False)
+    if reply and lang == "te":
+        reply = re.sub(r"[, ]+\bsir\b[.!?]*$", " సార్.", reply, flags=re.IGNORECASE)
+    elif reply and lang == "hi":
+        reply = re.sub(r"[, ]+\bsir\b[.!?]*$", " सर।", reply, flags=re.IGNORECASE)
+    return reply, err
 
 
 def generate_code_via_groq(task: str, language: str = "python") -> str | None:

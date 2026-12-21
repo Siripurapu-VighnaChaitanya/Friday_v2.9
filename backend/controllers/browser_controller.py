@@ -4,6 +4,8 @@ import pyautogui
 import pygetwindow as gw
 import time
 
+from utils.constants import normalize_command_text
+
 # Common website mappings
 WEBSITE_MAP = {
     "youtube": "https://www.youtube.com",
@@ -20,24 +22,65 @@ WEBSITE_MAP = {
     "chatgpt": "https://chat.openai.com",
 }
 
-def open_website(query: str) -> bool:
-    """
-    Opens a website in Chrome.
-    If the query is a known website name, use its URL.
-    If it contains a dot (like 'openai.com'), use it as is.
-    Otherwise, treat it as a potential domain and append '.com'.
-    """
-    query = query.lower().strip()
-    
-    # Remove the "website" suffix if present (English/Telugu/Hindi)
-    suffixes = [
-        " website", " వెబ్‌సైట్", " వెబ్ సైట్", " వెబ్సైట్", 
-        " वेबसाइट", " वेब साईट", " वेब साइट"
-    ]
-    for suffix in suffixes:
+# Telugu & Hindi spoken website names -> English keys in WEBSITE_MAP
+LOCAL_WEBSITE_MAP = {
+    # Telugu
+    "యూట్యూబ్": "youtube",
+    "గూగుల్": "google",
+    "జీమెయిల్": "gmail",
+    "జిమెయిల్": "gmail",
+    "ఫేస్బుక్": "facebook",
+    "ఫేస్ బుక్": "facebook",
+    "ఇన్‌స్టాగ్రామ్": "instagram",
+    "ఇన్స్టాగ్రామ్": "instagram",
+    "ట్విట్టర్": "twitter",
+    "గిట్హబ్": "github",
+    "గిట్ హబ్": "github",
+    "లింక్డ్ఇన్": "linkedin",
+    "లింక్డిన్": "linkedin",
+    "వాట్సాప్": "whatsapp",
+    "చాట్జిపిటి": "chatgpt",
+    "చాట్ జిపిటి": "chatgpt",
+    "ఓపెన్ఏఐ": "openai",
+    # Hindi
+    "यूट्यूब": "youtube",
+    "गूगल": "google",
+    "जीमेल": "gmail",
+    "फेसबुक": "facebook",
+    "इंस्टाग्राम": "instagram",
+    "ट्विटर": "twitter",
+    "गिटहब": "github",
+    "लिंक्डइन": "linkedin",
+    "व्हाट्सएप": "whatsapp",
+    "चैटजीपीटी": "chatgpt",
+    "चैट जीपीटी": "chatgpt",
+    "ओपनएआई": "openai",
+}
+
+
+def _normalize_site_name(raw_query: str) -> str:
+    query = normalize_command_text(raw_query)
+    # Remove website suffix (EN/TE/HI)
+    for suffix in (" website", " site", " వెబ్సైట్", " वेबसाइट"):
         if query.endswith(suffix):
             query = query[:-len(suffix)].strip()
             break
+    # Map Telugu / Hindi spoken site names to English keys
+    if query in LOCAL_WEBSITE_MAP:
+        return LOCAL_WEBSITE_MAP[query]
+    for local_name, eng_key in LOCAL_WEBSITE_MAP.items():
+        if local_name in query:
+            return eng_key
+    return query
+
+
+def open_website(query: str) -> bool:
+    """
+    Opens a website in Chrome.
+    Supports English, Telugu, and Hindi website names, domains (like 'openai.com'),
+    and general names (appending '.com').
+    """
+    query = _normalize_site_name(query)
 
     # 1. Check if it's a known website
     url = WEBSITE_MAP.get(query)
@@ -76,7 +119,7 @@ def close_website(website_name: str = None):
             pyautogui.hotkey('ctrl', 'w')
             return "Closing the active website tab."
 
-        website_name = website_name.lower().strip()
+        website_name = _normalize_site_name(website_name)
         
         # Find all Chrome windows
         chrome_windows = [w for w in gw.getWindowsWithTitle('Chrome') if 'Google Chrome' in w.title]

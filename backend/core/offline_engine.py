@@ -53,7 +53,7 @@ _NAME_UNDO_WORDS = {
     "undo contact name", "undo the contact name", "undo name", "remove last word",
     "delete last word", "undo last word",
     "కాంటాక్ట్ పేరు అండూ", "పేరు అండూ", "చివరి పదం తొలగించు",
-    "कॉन्टैक्ट नाम अनडू", "नाम अनडू", "आखिरी शब्द हटाओ",
+    "कॉन्टैक्ट नाम अंडू", "नाम अंडू", "आखिरी शब्द हटाओ",
 }
 _NAME_CLEAR_WORDS = {
     "clear contact name", "clear the contact name", "clear name", "reset contact name",
@@ -88,7 +88,7 @@ _NUM_UNDO_WORDS = {
     "undo contact number", "undo the contact number", "undo phone number", "undo number",
     "remove last digits", "delete last digits", "undo last digits",
     "కాంటాక్ట్ నెంబర్ అండూ", "నెంబర్ అండూ",
-    "कॉन्टैक्ट नंबर अनडू", "नंबर अनडू",
+    "कॉन्टैक्ट नंबर अंडू", "नंबर अंडू",
 }
 _NUM_CLEAR_WORDS = {
     "clear contact number", "clear the contact number", "clear phone number", "clear number",
@@ -183,8 +183,7 @@ def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
         return False
 
     q_clean = raw_query.strip()
-    q_norm = re.sub(r'[.!?,]+$', '', q_clean.lower()).strip()
-    q_norm = re.sub(r'\s+', ' ', q_norm)
+    q_norm = normalize_command_text(q_clean)
 
     # ---------- STAGE 1: CONTACT NAME ----------
     if draft["stage"] == "name":
@@ -257,10 +256,10 @@ def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
             should_save_name = True
             text_to_append = ""
         else:
-            m = _NAME_SAVE_TRAILING_RE.search(q_clean.rstrip(".!?"))
+            m = _NAME_SAVE_TRAILING_RE.search(q_norm)
             if m:
                 should_save_name = True
-                text_to_append = q_clean.rstrip(".!?")[:m.start()].strip()
+                text_to_append = q_clean.rstrip(".!?")[:min(m.start(), len(q_clean.rstrip(".!?")))].strip()
 
         if text_to_append:
             # Strip filler like "name is ..." or "contact name ..." if spoken naturally
@@ -364,10 +363,10 @@ def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
         should_save_num = True
         chunk_text = ""
     else:
-        m = _NUM_SAVE_TRAILING_RE.search(q_clean.rstrip(".!?"))
+        m = _NUM_SAVE_TRAILING_RE.search(q_norm)
         if m:
             should_save_num = True
-            chunk_text = q_clean.rstrip(".!?")[:m.start()].strip()
+            chunk_text = q_clean.rstrip(".!?")[:min(m.start(), len(q_clean.rstrip(".!?")))].strip()
 
     if chunk_text:
         digits_chunk = extract_spoken_digits(chunk_text)
@@ -424,21 +423,21 @@ _WA_CLEAR_WORDS = {
     "clear message", "clear the message", "clear draft", "clear all",
     "delete message", "delete draft", "reset message", "reset draft",
     "start over", "clear",
-    "మెసేజ్ క్లియర్", "మెసేజ్ క్లియర్ చేయి", "మళ్ళీ చెప్పు", "క్లియర్",
-    "मैसेज साफ करो", "मैसेज डिलीट करो", "फिर से शुरू", "साफ करो",
+    "మెసేజ్ క్లియర్", "మెసేజ్ క్లియర్ చేయి", "క్లియర్ మెసేజ్", "డ్రాఫ్ట్ క్లియర్ చేయి", "మళ్ళీ చెప్పు", "క్లియర్",
+    "मैसेज क्लियर करो", "क्लियर मैसेज", "मैसेज साफ करो", "मैसेज डिलीट करो", "फिर से शुरू", "साफ करो", "क्लियर",
 }
 _WA_UNDO_WORDS = {
     "undo message", "undo the message", "undo last message", "undo last line",
     "undo last", "delete last message", "delete last line",
     "remove last message", "remove last line", "remove last", "undo",
-    "మెసేజ్ అండూ", "చివరి లైన్ తొలగించు", "చివరిది తొలగించు", "వెనక్కి",
-    "मैसेज अनडू", "आखिरी लाइन हटाओ", "आखिरी हटाओ",
+    "మెసేజ్ అండూ", "అండూ మెసేజ్", "మెసేజ్ అండూ చేయి", "చివరి లైన్ తొలగించు", "చివరిది తొలగించు", "వెనక్కి",
+    "मैसेज अंडू", "अंडू मैसेज", "मैसेज अंडू करो", "आखिरी लाइन हटाओ", "आखिरी हटाओ",
 }
 _WA_CANCEL_WORDS = {
     "cancel message", "cancel the message", "cancel draft", "stop message",
     "abort message", "discard message", "cancel whatsapp", "cancel",
-    "మెసేజ్ క్యాన్సల్", "మెసేజ్ రద్దు చేయి", "రద్దు చేయి",
-    "मैसेज कैंसिल", "मैसेज रद्द करो", "रद्द करो",
+    "మెసేజ్ క్యాన్సల్", "మెసేజ్ క్యాన్సల్ చేయి", "క్యాన్సల్ మెసేజ్", "మెసేజ్ రద్దు చేయి", "రద్దు చేయి",
+    "मैसेज कैंसिल", "मैसेज कैंसिल करो", "कैंसिल मैसेज", "मैसेज रद्द करो", "रद्द करो",
 }
 _WA_READ_WORDS = {
     "read message", "read the message", "read draft", "repeat message",
@@ -484,7 +483,7 @@ def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
         return False
 
     q_clean = raw_query.strip()
-    q_norm = re.sub(r'[.!?]+$', '', q_clean.lower()).strip()
+    q_norm = normalize_command_text(q_clean)
 
     # 0. Cancel / discard draft explicitly
     if q_norm in _WA_CANCEL_WORDS:
@@ -552,10 +551,10 @@ def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
         should_send = True
         text_to_append = ""
     else:
-        m = _WA_SEND_TRAILING_RE.search(q_clean.rstrip(".!?"))
+        m = _WA_SEND_TRAILING_RE.search(q_norm)
         if m:
             should_send = True
-            text_to_append = q_clean.rstrip(".!?")[:m.start()].strip()
+            text_to_append = q_clean.rstrip(".!?")[:min(m.start(), len(q_clean.rstrip(".!?")))].strip()
 
     if text_to_append:
         draft["parts"].append(text_to_append)
@@ -696,7 +695,7 @@ def msg(key, lang, **kw):
 
 # ================== MAIN ENGINE ==================
 
-from utils.constants import YES_WORDS, NO_WORDS, is_stop_command, is_cancel_command
+from utils.constants import YES_WORDS, NO_WORDS, is_stop_command, is_cancel_command, normalize_command_text
 # ================== SYSTEM COMMAND KEYWORDS ==================
 WIFI_ON_WORDS = (
     "wifi on",
@@ -722,13 +721,14 @@ BLUETOOTH_WORDS = (
 
 HOTSPOT_WORDS = (
     "hotspot",
+    "హాట్స్పాట్",
     "హాట్‌స్పాట్",
     "हॉटस्पॉट"
 )
 
 VOLUME_WORDS = (
-    "volume", "వాల్యూమ్", "ఆవాజ్", "వాల్యూమ్",
-    "आवाज़", "वॉल्यूम", "ध्वनि", "तेज़", "कम"
+    "volume", "వాల్యూమ్", "ఆవాజ్",
+    "आवाज", "आवाज़", "वॉल्यूम", "ध्वनि", "तेज़", "कम"
 )
 
 def offline_response(query, lang="en"):
@@ -757,9 +757,8 @@ def offline_response(query, lang="en"):
         speak(msg("cancel", lang), lang)
         return True
 
-    # ----- TRIGGER GUIDED CONTACT SAVE (when user says "save contact number" / "save phone number") -----
-    q_trigger = re.sub(r'[.!?,]+$', '', q).strip()
-    q_trigger = re.sub(r'\s+', ' ', q_trigger)
+    # ----- TRIGGER GUIDED CONTACT SAVE (EN/TE/HI normalized) -----
+    q_trigger = normalize_command_text(q)
     if q_trigger in _CONTACT_SAVE_TRIGGERS:
         speak(start_whatsapp_contact_flow(lang), lang)
         return True
@@ -949,38 +948,46 @@ def offline_response(query, lang="en"):
         return True
 
 
-    # ----- OPEN WEBSITE -----
-    website_keywords = ["website", "వెబ్‌సైట్", "వెబ్ సైట్", "వెబ్సైట్", "वेबसाइट", "वेब साईट", "वेब साइट"]
-    open_target = None
-    if q.startswith(("open ", "ఓపెన్ ", "खोलो ")):
-        open_target = q.split(" ", 1)[1].strip()
-    elif q.endswith(" खोलो"):
-        open_target = q[:-len(" खोलो")].strip()
-    elif q.endswith(" తెరువు"):
-        open_target = q[:-len(" తెరువు")].strip()
+    # Use normalized command text for reliable EN/TE/HI matching
+    q_cmd = normalize_command_text(q)
 
-    if open_target and any(w in q for w in website_keywords):
+    # ----- OPEN WEBSITE / APP (EN / TE / HI word orders) -----
+    website_keywords = ("website", "వెబ్సైట్", "वेबसाइट")
+    open_target = None
+    for prefix in ("open ", "launch ", "ఓపెన్ ", "खोलो ", "ओपन "):
+        if q_cmd.startswith(prefix):
+            open_target = q_cmd[len(prefix):].strip()
+            break
+    if not open_target:
+        for suffix in (" open చేయి", " ఓపెన్ చేయి", " తెరువు", " खोलो", " ओपन करो"):
+            if q_cmd.endswith(suffix):
+                open_target = q_cmd[:-len(suffix)].strip()
+                break
+
+    if open_target and any(w in q_cmd for w in website_keywords):
         from controllers.browser_controller import open_website
         if open_website(open_target):
             speak(msg("open_app", lang, app=open_target), lang)
             return True
 
-    # ----- OPEN APP -----
+    # Always return True after open_app() so Friday never double-replies via Groq
     if open_target:
-        return open_app(open_target, lang, msg)
+        open_app(open_target, lang, msg)
+        return True
 
-    # ----- CLOSE WEBSITE -----
+    # ----- CLOSE WEBSITE / APP (EN / TE / HI word orders) -----
     close_target = None
-    if q.startswith(("close ", "క్లోజ్ ", "बंद ")):
-        close_target = q.split(" ", 1)[1].strip()
-    elif q.endswith(" बंद करो"):
-        close_target = q[:-len(" बंद करो")].strip()
-    elif q.endswith(" बंद"):
-        close_target = q[:-len(" बंद")].strip()
-    elif q.endswith(" మూసేయి"):
-        close_target = q[:-len(" మూసేయి")].strip()
+    for prefix in ("close ", "క్లోజ్ ", "बंद करो ", "बंद ", "क्लोज "):
+        if q_cmd.startswith(prefix):
+            close_target = q_cmd[len(prefix):].strip()
+            break
+    if not close_target:
+        for suffix in (" క్లోజ్ చేయి", " మూసేయి", " బంద్ చేయి", " बंद करो", " बंद", " क्लोज करो"):
+            if q_cmd.endswith(suffix):
+                close_target = q_cmd[:-len(suffix)].strip()
+                break
 
-    if close_target and any(w in q for w in website_keywords):
+    if close_target and any(w in q_cmd for w in website_keywords):
         from controllers.browser_controller import close_website
         website_to_close = close_target
         for w in website_keywords:
@@ -992,48 +999,47 @@ def offline_response(query, lang="en"):
         speak(msg("confirm", lang), lang)
         return True
 
-    # ----- CLOSE APP -----
     if close_target:
         PENDING_CONFIRM = lambda: close_app(close_target, lang, msg)
         speak(msg("confirm", lang), lang)
         return True
 
     # ----- WIFI -----
-    if any(word in q for word in WIFI_ON_WORDS):
+    if any(word in q_cmd for word in WIFI_ON_WORDS):
         wifi(True)
         speak(msg("wifi_on", lang), lang)
         return True
 
-    if any(word in q for word in WIFI_OFF_WORDS):
+    if any(word in q_cmd for word in WIFI_OFF_WORDS):
         PENDING_CONFIRM = lambda: wifi(False)
         speak(msg("confirm", lang), lang)
         return True
 
     # ----- BLUETOOTH / HOTSPOT -----
-    if any(word in q for word in BLUETOOTH_WORDS):
+    if any(word in q_cmd for word in BLUETOOTH_WORDS):
         bluetooth()
         speak(msg("bluetooth", lang), lang)
         return True
 
-    if any(word in q for word in HOTSPOT_WORDS):
+    if any(word in q_cmd for word in HOTSPOT_WORDS):
         hotspot()
         speak(msg("hotspot", lang), lang)
         return True
 
     # ----- VOLUME -----
-    match = re.search(r'(\d+)\s*(percent|%|శాతానికి|శాతం|प्रतिशत)', q)
-    if any(w in q for w in VOLUME_WORDS) and match:
+    match = re.search(r'(\d+)\s*(percent|%|శాతం|प्रतिशत)', q_cmd)
+    if any(w in q_cmd for w in VOLUME_WORDS) and match:
         p = int(match.group(1))
         set_volume(p)
         speak(msg("volume_set", lang, value=p), lang)
         return True
 
-    if "increase volume" in q or "వాల్యూమ్ పెంచు" in q or "आवाज़ बढ़ाओ" in q:
+    if any(p in q_cmd for p in ("increase volume", "volume up", "వాల్యూమ్ పెంచు", "आवाज बढ़ाओ", "वॉल्यूम बढ़ाओ")):
         volume_up()
         speak(msg("volume_up", lang), lang)
         return True
 
-    if "decrease volume" in q or "వాల్యూమ్ తగ్గించు" in q or "आवाज़ कम करो" in q:
+    if any(p in q_cmd for p in ("decrease volume", "volume down", "వాల్యూమ్ తగ్గించు", "आवाज कम करो", "वॉल्यूम कम करो")):
         volume_down()
         speak(msg("volume_down", lang), lang)
         return True

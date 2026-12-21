@@ -2,6 +2,136 @@ import re
 
 # constants.py
 
+# ================== MULTILINGUAL COMMAND NORMALIZATION (EN / TE / HI) ==================
+# Google Speech-to-Text often outputs alternate spellings in Telugu & Hindi
+# (e.g., చెయ్ vs చేయి, క్యాన్సిల్ vs క్యాన్సల్, నంబర్ vs నెంబర్, कैंसल vs कैंसिल, कर दो vs करो).
+# Use this ONLY for matching command keywords — never to alter user-dictated message text or names.
+_MULTILANG_REPLACEMENTS = (
+    # Zero-width characters
+    ("\u200c", ""),
+    ("\u200d", ""),
+    ("\u200b", ""),
+    # English hyphens/variants
+    ("wi-fi", "wifi"),
+    ("wi fi", "wifi"),
+    # Telugu spelling variants (verbs, command nouns, apps, loanwords)
+    ("క్యాన్సిల్", "క్యాన్సల్"),
+    ("కాన్సిల్", "క్యాన్సల్"),
+    ("కాన్సల్", "క్యాన్సల్"),
+    ("క్లీయర్", "క్లియర్"),
+    ("క్లిర్", "క్లియర్"),
+    ("అన్డూ", "అండూ"),
+    ("అన్డు", "అండూ"),
+    ("అండు", "అండూ"),
+    ("నమ్బర్", "నెంబర్"),
+    ("నంబర్", "నెంబర్"),
+    ("మెస్సేజ్", "మెసేజ్"),
+    ("మేసేజ్", "మెసేజ్"),
+    ("సందేశం", "మెసేజ్"),
+    ("కాంటాక్టు", "కాంటాక్ట్"),
+    ("కాంటెక్ట్", "కాంటాక్ట్"),
+    ("ఫోను", "ఫోన్"),
+    ("నేమ్", "పేరు"),
+    ("చెయ్యండి", "చేయి"),
+    ("చేయండి", "చేయి"),
+    ("చెయ్యి", "చేయి"),
+    ("చేయ్", "చేయి"),
+    ("చెయ్", "చేయి"),
+    ("చదవండి", "చదువు"),
+    ("చదువ్", "చదువు"),
+    ("తెరవండి", "తెరువు"),
+    ("మూసివేయండి", "మూసేయి"),
+    ("మూసివేయి", "మూసేయి"),
+    ("మూసేయ్", "మూసేయి"),
+    ("పంపండి", "పంపు"),
+    ("పంపించు", "పంపు"),
+    ("తీసేయ్", "తొలగించు"),
+    ("తీసేయి", "తొలగించు"),
+    ("తొలగించండి", "తొలగించు"),
+    ("నోట్ పాడ్", "నోట్ప్యాడ్"),
+    ("నోట్ ప్యాడ్", "నోట్ప్యాడ్"),
+    ("నోట్పాడ్", "నోట్ప్యాడ్"),
+    ("వాట్స్ యాప్", "వాట్సాప్"),
+    ("వాట్స్అప్", "వాట్సాప్"),
+    ("వాట్సప్", "వాట్సాప్"),
+    ("వెబ్ సైట్", "వెబ్సైట్"),
+    ("కాలిక్యులేటర్", "క్యాలిక్యులేటర్"),
+    ("క్యాలిక్యూలేటర్", "క్యాలిక్యులేటర్"),
+    ("కాల్క్యులేటర్", "క్యాలిక్యులేటర్"),
+    ("వై ఫై", "వైఫై"),
+    ("బ్లూ టూత్", "బ్లూటూత్"),
+    ("హాట్ స్పాట్", "హాట్స్పాట్"),
+    ("హాట్స్పాట్", "హాట్స్పాట్"),
+    ("స్క్రీన్షాట్", "స్క్రీన్ షాట్"),
+    ("శాతానికి", "శాతం"),
+    ("పర్సెంట్", "శాతం"),
+    ("రిజెక్టు", "రిజెక్ట్"),
+    ("ఆపేయ్", "ఆపు"),
+    # Hindi spelling variants (verbs, command nouns, apps, loanwords)
+    ("कैन्सिल", "कैंसिल"),
+    ("कैन्सल", "कैंसिल"),
+    ("कैंसल", "कैंसिल"),
+    ("क्लीयर", "क्लियर"),
+    ("अन्डू", "अंडू"),
+    ("अंडु", "अंडू"),
+    ("अनडू", "अंडू"),
+    ("नम्बर", "नंबर"),
+    ("मैसेज़", "मैसेज"),
+    ("मेसेज", "मैसेज"),
+    ("संदेश", "मैसेज"),
+    ("कॉन्टेक्ट", "कॉन्टैक्ट"),
+    ("कांटेक्ट", "कॉन्टैक्ट"),
+    ("कांटैक्ट", "कॉन्टैक्ट"),
+    ("फ़ोन", "फोन"),
+    ("नेम", "नाम"),
+    ("नोट पैड", "नोटपैड"),
+    ("व्हाट्स ऐप", "व्हाट्सएप"),
+    ("वॉट्सऐप", "व्हाट्सएप"),
+    ("वॉट्सएप", "व्हाट्सएप"),
+    ("वेब साईट", "वेबसाइट"),
+    ("वेब साइट", "वेबसाइट"),
+    ("कैलक्युलेटर", "कैलकुलेटर"),
+    ("वाई फाई", "वाईफाई"),
+    ("वाई-फाई", "वाईफाई"),
+    ("ब्लू टूथ", "ब्लूटूथ"),
+    ("हॉट स्पॉट", "हॉटस्पॉट"),
+    ("स्क्रीनशॉट", "स्क्रीन शॉट"),
+    ("परसेंट", "प्रतिशत"),
+    ("आवाज़", "आवाज"),
+    ("वाल्यूम", "वॉल्यूम"),
+    ("विडिओ", "वीडियो"),
+    ("विडियो", "वीडियो"),
+    ("खोल दीजिए", "खोलो"),
+    ("खोल दो", "खोलो"),
+    ("पढ़िए", "पढ़ो"),
+    ("पढ़ दो", "पढ़ो"),
+    ("भेजिए", "भेजो"),
+    ("भेज दो", "भेजो"),
+    ("हटाइए", "हटाओ"),
+    ("हटा दो", "हटाओ"),
+    ("कर दीजिए", "करो"),
+    ("कर दो", "करो"),
+    ("कीजिए", "करो"),
+    ("करिए", "करो"),
+)
+
+_HINDI_BARE_KAR_RE = re.compile(
+    r'(कैंसिल|क्लियर|साफ|सेव|रद्द|बंद|चालू|ओपन|क्लोज|ऑन|ऑफ|अनडू|रिजेक्ट|कट)\s+कर(?=\s|$|[,.!?])'
+)
+
+
+def normalize_command_text(text: str) -> str:
+    """Normalizes EN/TE/HI command spelling variants from Google Speech-to-Text."""
+    t = str(text or "").lower().strip()
+    t = re.sub(r'[.!?,]+$', '', t).strip()
+    for src, dst in _MULTILANG_REPLACEMENTS:
+        if src in t:
+            t = t.replace(src, dst)
+    t = _HINDI_BARE_KAR_RE.sub(r'\1 करो', t)
+    t = re.sub(r'\s+', ' ', t).strip()
+    return t
+
+
 # ================== LANGUAGE KEYWORDS ==================
 YES_WORDS = (
     "yes", "yeah", "yep", "sure", "ok", "okay",
@@ -59,7 +189,6 @@ STOP_WORDS = [
     "चुप",
     "चुप रहो",
     "बोलना बंद करो",
-    "बंद करो",
     "रोक दो",
 ]
 
@@ -140,9 +269,9 @@ def is_stop_command(text: str) -> bool:
     """Detects if an utterance is an intentional Hard Stop command."""
     if not text:
         return False
-    t = text.lower().strip().rstrip('.!?')
-    # Exact match
-    if any(phrase == t for phrase in STOP_WORDS):
+    t = normalize_command_text(text)
+    # Exact match (allow standalone "बंद करो" to stop speech, never hijack "क्रोम बंद करो")
+    if t == "बंद करो" or any(phrase == t for phrase in STOP_WORDS):
         return True
     # If starting with a question word, it's a general query (e.g. 'what is bus stop')
     words = t.split()
@@ -157,7 +286,7 @@ def is_cancel_command(text: str) -> bool:
     """Detects if an utterance is an intentional Soft Cancel command."""
     if not text:
         return False
-    t = text.lower().strip().rstrip('.!?')
+    t = normalize_command_text(text)
     # Exact match
     if any(phrase == t for phrase in CANCEL_WORDS):
         return True
@@ -172,7 +301,7 @@ def is_exit_command(text: str) -> bool:
     """Detects if an utterance is an exit/sleep command."""
     if not text:
         return False
-    t = text.lower().strip().rstrip('.!?')
+    t = normalize_command_text(text)
     if any(phrase == t for phrase in EXIT_WORDS):
         return True
     if any(t.startswith(phrase + " ") or t.endswith(" " + phrase) for phrase in EXIT_WORDS):
@@ -186,7 +315,7 @@ _INTERRUPT_STOP_PHRASES = (
     "be quiet", "quiet please", "that's enough", "thats enough", "enough now",
     "hold on", "stop", "halt", "hush", "quiet", "pause",
     "ఆపు ఆపు", "మాట్లాడటం ఆపు", "చాలు ఆపు", "ఆపు", "ఆపండి", "చాలు", "రుకో",
-    "बोलना बंद करो", "बंद करो", "चुप रहो", "बस करो", "रुक जाओ", "रोक दो",
+    "बोलना बंद करो", "चुप रहो", "बस करो", "रुक जाओ", "रोक दो",
     "रुको रुको", "रुको", "बस बस", "बस", "चुप",
 )
 
@@ -225,11 +354,11 @@ def match_interrupt_command(text: str, current_spoken_text: str = "") -> str | N
     """
     if not text:
         return None
-    heard = text.lower().strip().rstrip('.!?,')
-    spoken = (current_spoken_text or "").lower()
+    heard = normalize_command_text(text)
+    spoken = normalize_command_text(current_spoken_text or "")
 
     # Exact multi-word interrupt commands always win immediately
-    if heard in ("stop speaking", "stop talking", "stop stop", "stop stop stop", "please stop", "shut up", "be quiet", "ఆపు ఆపు", "ఆపండి", "మాట్లాడటం ఆపు", "रुको रुको", "बोलना बंद करो", "बस करो"):
+    if heard in ("stop speaking", "stop talking", "stop stop", "stop stop stop", "please stop", "shut up", "be quiet", "ఆపు ఆపు", "ఆపండి", "మాట్లాడటం ఆపు", "रुको रुको", "बोलना बंद करो", "बंद करो", "बस करो"):
         return "stop"
     if heard in ("cancel command", "cancel that", "cancel it", "cancel now", "please cancel", "never mind", "nevermind", "క్యాన్సల్ చేయి", "రద్దు చేయి", "कैंसिल करो", "रद्द करो"):
         return "cancel"
