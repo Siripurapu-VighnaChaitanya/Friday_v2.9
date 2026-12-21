@@ -46,7 +46,9 @@
   - All draft controls (**`read message`**, **`undo message`**, **`clear message`**, **`cancel message`**, **`send message`**) plus one-shot messaging that opens WhatsApp with the message already typed in so you just click Send.
   - Voice and video calls open the person's chat so you can tap Call in one click, plus a normal Phone Call button for voice calls. (Browsers block websites from clicking Send, Call, or Reject inside WhatsApp automatically — full automatic calling and rejecting work in the Windows Desktop version.)
 - **Real-Time Terminal Session Log**: Hacker-themed HUD stream showing live queries, responses, and timestamps.
-- **Instant Interrupt Controls**: Hard Stop (*"stop"*, *"shut up"*, *"ఆపు"*, *"रुको"*) and Soft Cancel (*"cancel"*, *"sorry"*, *"వద్దు"*, *"छोड़ो"*).
+- **Strict Trilingual Voice System**: Choose **English**, **Telugu (`te-IN`)**, or **Hindi (`hi-IN`)** — Friday keeps every reply, prompt, and tool result strictly in that language.
+- **Real Audio-Driven 3D Lip-Sync & Thinking Expression**: Both Desktop and Web animate the 3D avatar's lips directly from the real audio loudness (mouth closes naturally during pauses). On Desktop, the face also shows the `thinking` expression while processing.
+- **Reliable 2-/3-Word Interrupt Controls**: Hard Stop (*"stop speaking"*, *"stop talking"*, *"please stop"*, *"ఆపు ఆపు"*, *"మాట్లాడటం ఆపు"*, *"बोलना बंद करो"*, *"रुको रुको"*) and Soft Cancel (*"cancel command"*, *"cancel that"*, *"cancel it"*, *"never mind"*, *"క్యాన్సల్ చేయి"*, *"రద్దు చేయి"*, *"कैंसिल करो"*, *"रद्द करो"*). Single-word *"cancel"* is disabled so it never triggers by mistake. *(Reminders are currently disabled.)*
 
 ---
 
@@ -240,22 +242,22 @@ Friday implements dynamic microphone sensitivity in `command_listener.py` to all
 
 | Parameter | Normal Mode (Friday is Silent) | Interrupt Mode (Friday is Speaking) |
 | :--- | :--- | :--- |
-| **Energy Threshold** | `200` (Sensitive to subtle voice) | `300` (Rejects background speaker audio) |
-| **Pause Threshold** | `0.75` seconds | `0.30` seconds (Fast cutoff) |
-| **Non-speaking Duration** | `0.40` seconds | `0.15` seconds |
-| **Listen Timeout** | `6.0` seconds | `3.5` seconds |
-| **Phrase Time Limit** | `10.0` seconds | `3.5` seconds |
+| **Energy Threshold** | `200` (Sensitive to subtle voice) | `240` (Balances speech vs speaker echo) |
+| **Pause Threshold** | `0.75` seconds | `0.45` seconds |
+| **Non-speaking Duration** | `0.40` seconds | `0.30` seconds |
+| **Listen Timeout** | `6.0` seconds | `2.0` seconds |
+| **Phrase Time Limit** | `10.0` seconds | `2.2` seconds |
 | **Command Acceptance** | Full vocabulary & complex queries | **Strictly** Interrupts: Stop, Cancel, Exit |
 
-### Interrupt Word Classes:
-- **🛑 Hard Stop (`is_stop_command`)**:  
-  *"stop"*, *"stop speaking"*, *"stop talking"*, *"shut up"*, *"be quiet"*, *"quiet please"*, *"that's enough"*, *"ఆపు"*, *"ఆపండి"*, *"చాలు"*, *"రుకో"*, *"बस करो"*, *"चुप रहो"*, *"बंद करो"*.  
-  *Immediately halts audio playback, unloads Pygame buffers, and sets UI to idle.*
+### Interrupt Word Classes (2- or 3-Word Phrases):
+- **🛑 Hard Stop (`is_stop_command` + echo-aware interrupt matching)**:  
+  *"stop speaking"*, *"stop talking"*, *"please stop"*, *"just stop"*, *"stop now"*, *"stop it"*, *"stop stop"*, *"shut up"*, *"be quiet"*, *"that's enough"*, *"ఆపు ఆపు"*, *"మాట్లాడటం ఆపు"*, *"చాలు ఆపు"*, *"ఆపండి"*, *"बोलना बंद करो"*, *"बंद करो"*, *"चुप रहो"*, *"बस करो"*, *"रुको रुको"*.  
+  *Immediately stops audio playback (even before audio finishes generating) and clears any pending action.*
 - **🔄 Soft Cancel (`is_cancel_command`)**:  
-  *"sorry"*, *"cancel"*, *"my mistake"*, *"that's wrong"*, *"ignore that"*, *"forget it"*, *"never mind"*, *"క్షమించండి"*, *"క్యాన్సల్"*, *"వద్దు"*, *"మాఫ్ కర్నా"*, *"छोड़ो"*.  
-  *Clears pending actions, acknowledges ("Got it, sir. I'm listening again."), and immediately re-listens.*
+  *"cancel command"*, *"cancel that"*, *"cancel it"*, *"cancel now"*, *"please cancel"*, *"never mind"*, *"ignore that"*, *"forget it"*, *"my mistake"*, *"that's wrong"*, *"క్యాన్సల్ చేయి"*, *"రద్దు చేయి"*, *"వద్దు ఆపు"*, *"అవసరం లేదు"*, *"कैंसिल करो"*, *"रद्द करो"*, *"माफ करना"*, *"छोड़ दो"*, *"रहने दो"*.  
+  *Single-word `"cancel"` is disabled so it never triggers by mistake. Clears pending confirmations/drafts and returns to listening.*
 - **💤 Sleep / Exit (`is_exit_command`)**:  
-  *"go to sleep"*, *"goodbye friday"*, *"good night friday"*, *"sleep now"*, *"exit"*, *"వెళ్ళు"*, *"నిద్ర"*, *"సో जाओ"*.  
+  *"go to sleep"*, *"goodbye friday"*, *"good night friday"*, *"sleep now"*, *"exit"*, *"వెళ్ళు"*, *"నిద్ర"*, *"గుడ్ నైట్"*, *"सो जाओ"*, *"गुड नाइट"*.  
   *Shuts down the active session and re-arms wake word detection.*
 - **🛡️ Self-Voice Echo Filter**:  
   Contains 30+ spoken prompt substrings across EN, TE, HI. If the microphone picks up Friday's own voice from speakers, it is automatically discarded.
@@ -307,7 +309,7 @@ flowchart TD
 | **App Launcher** | `app_controller.py` | Scans Windows Start Menu `.lnk` files on launch. Supports spoken aliases (*"vs code"* -> *"visual studio code"*) and multi-lingual names (*"వాట్సాప్"* -> *"whatsapp"*). Uses `difflib.get_close_matches` (cutoff 0.6) for fuzzy matching. Closes processes safely using PowerShell COM for Explorer and `taskkill` for Win32 apps with safety confirmation prompts. |
 | **Browser** | `browser_controller.py` | Manages Chrome web navigation. Maps 12+ top websites, supports custom domains, performs Google searches, and iterates through up to 20 Chrome tabs using `Ctrl+Tab` to locate and close specific website tabs with `Ctrl+W`. |
 | **Code PDF** | `code_controller.py` | Custom `FPDF2` engine formatting generated code into dark-mode syntax sheets. Features language accent banners (Python Blue, JS Yellow, Java Orange, C++ Steel Blue, HTML Red, PHP Purple), alternating line background fills, Courier line numbering, continuation wrap arrows, and desktop file export. |
-| **Currency** | `currency_controller.py` | Converts between global currencies (USD, INR, EUR, GBP, JPY) using real-time rates from CurrencyAPI. Parses amounts and currency tokens dynamically. |
+| **Currency** | `currency_controller.py` | Converts live rates via CurrencyAPI. **Desktop** supports `USD, INR, EUR, GBP, JPY` (5 currencies). **Web** supports `USD, INR, EUR, GBP, JPY, AUD, CAD, AED, SGD, CHF, CNY, SAR, KRW` (13 currencies). |
 | **Maps** | `map_controller.py` | Uses OpenStreetMap Nominatim Geocoding API to resolve coordinates without requiring an API key. Uses a Chrome user-agent header to bypass bot blocks, then opens Google Maps directly at the exact latitude/longitude. |
 | **News** | `news_controller.py` | Queries NewsAPI for top 3 headlines across 7 categories (`business`, `entertainment`, `general`, `health`, `science`, `sports`, `technology`). Strips publisher tags and reads headlines as spoken numbers. |
 | **Productivity** | `productivity_controller.py` | Inspects system hardware diagnostics via `psutil` (CPU percentage, RAM utilization, Battery level). Reads text from the Windows clipboard via `pyperclip.paste()` with length-capping safety. |
@@ -362,8 +364,8 @@ Friday's audio pipeline in `tts.py` provides natural neural speech with interrup
 | :--- | :--- | :--- | :--- | :--- |
 | **Startup** | Wake Word | *"hello friday"*, *"hi friday"*, *"friday"* | *"హలో ఫ్రైడే"* | *"हेलो फ्राइडे"* |
 | **Startup** | Security Passcode | *"0010"*, *"zero zero one zero"*, *"001"* | *"0010"* | *"0010"* |
-| **Control** | Hard Stop Speech | *"stop speaking"*, *"shut up"*, *"be quiet"* | *"ఆపు"*, *"ఆపండి"*, *"చాలు"* | *"रुको"*, *"बस करो"*, *"चुप रहो"* |
-| **Control** | Soft Cancel | *"cancel"*, *"sorry"*, *"forget it"* | *"క్యాన్సల్"*, *"క్షమించండి"*, *"వద్దు"* | *"कैंसिल"*, *"माफ करना"*, *"छोड़ो"* |
+| **Control** | Hard Stop Speech | *"stop speaking"*, *"stop talking"*, *"please stop"*, *"stop now"*, *"shut up"*, *"be quiet"* | *"ఆపు ఆపు"*, *"మాట్లాడటం ఆపు"*, *"చాలు ఆపు"*, *"ఆపండి"* | *"बोलना बंद करो"*, *"बंद करो"*, *"चुप रहो"*, *"बस करो"*, *"रुको रुको"* |
+| **Control** | Soft Cancel | *"cancel command"*, *"cancel that"*, *"cancel it"*, *"please cancel"*, *"never mind"*, *"ignore that"* | *"క్యాన్సల్ చేయి"*, *"రద్దు చేయి"*, *"వద్దు ఆపు"*, *"అవసరం లేదు"* | *"कैंसिल करो"*, *"रद्द करो"*, *"माफ करना"*, *"छोड़ दो"*, *"रहने दो"* |
 | **Control** | Deactivate / Sleep | *"go to sleep"*, *"goodbye friday"*, *"exit"* | *"వెళ్ళు"*, *"నిద్ర"*, *"ముగించు"* | *"सो जाओ"*, *"गुड नाइट"* |
 | **Identity** | Who Are You | *"who are you"*, *"what is your name"* | *"నువ్వు ఎవరు"*, *"నీ పేరు ఏమిటి"* | *"तुम कौन हो"*, *"तुम्हारा नाम क्या है"* |
 | **Identity** | Who Created You | *"who created you"*, *"who made you"* | *"నిన్ను ఎవరు సృష్టించారు"* | *"तुम्हें किसने बनाया"* |
@@ -371,12 +373,12 @@ Friday's audio pipeline in `tts.py` provides natural neural speech with interrup
 | **Clock** | Calendar Date | *"what is today's date"*, *"date"* | *"ఈ రోజు తేదీ ఎంత"*, *"తేదీ"* | *"आज क्या तारीख है"*, *"तारीख"* |
 | **Clock** | Day of the Week | *"what day is it today"* | *"ఈ రోజు ఏ వారం"* | *"आज कौन सा दिन है"* |
 | **Clock** | Set Windows Alarm | *"set alarm for 7:00 AM"*, *"wake me at 6 AM"* | *"7 గంటలకు అలారం పెట్టు"* | *"7 बजे अलार्म लगाओ"* |
-| **Apps** | Launch App | *"open chrome"*, *"open notepad"*, *"open vs code"* | *"ఓపెన్ క్రోమ్"*, *"ఓపెన్ వాట్సాప్"* | *"क्रोम खोलो"*, *"कैलकुलेटर खोलो"* |
-| **Apps** | Terminate App | *"close chrome"*, *"close notepad"* | *"క్లోజ్ క్రోమ్"*, *"క్లోజ్ వాట్సాప్"* | *"क्रोम बंद करो"* |
+| **Apps** | Launch App | *"open chrome"*, *"open notepad"*, *"open vs code"* | *"ఓపెన్ క్రోమ్"*, *"ఓపెన్ వాట్సాప్"* | *"क्रोम खोलो"*, *"कैलकुलेटर खोलो"* (also *"खोलो क्रोम"*) |
+| **Apps** | Terminate App | *"close chrome"*, *"close notepad"* | *"క్లోజ్ క్రోమ్"*, *"క్లోజ్ వాట్సాప్"* | *"क्रोम बंद करो"*, *"व्हाट्सएप बंद करो"* |
 | **Web** | Open Website | *"open youtube website"*, *"open github.com website"* | *"ఓపెన్ గూగుల్ వెబ్‌సైట్"* | *"यूट्यूब वेबसाइट खोलो"* |
 | **Web** | Close Web Tab | *"close youtube website"* | *"క్లోజ్ యూట్యూబ్ వెబ్‌సైట్"* | *"यूट्यूब वेबसाइट बंद करो"* |
 | **Web** | Google Search | *"search for AI news"*, *"google python tutorials"* | *"సెర్చ్ చేయి తాజా వార్తలు"* | *"गूगल पर सर्च करो"* |
-| **Hardware** | Master Volume | *"set volume to 50 percent"*, *"increase volume"* | *"వాల్యూమ్ 80 శాతానికి పెట్టు"*, *"పెంచు"* | *"वॉल्यूम 50 प्रतिशत करो"*, *"बढ़ाओ"* |
+| **Hardware** | Master Volume | *"set volume to 50 percent"*, *"increase volume"*, *"decrease volume"* | *"వాల్యూమ్ 80 శాతం"*, *"వాల్యూమ్ 80 శాతానికి పెట్టు"*, *"వాల్యూమ్ పెంచు"* | *"वॉल्यूम 50 प्रतिशत करो"*, *"आवाज़ बढ़ाओ"*, *"आवाज़ कम करो"* |
 | **Hardware** | WiFi Toggle | *"wifi on"*, *"wifi off"* (requires confirmation) | *"వైఫై ఆన్ చేయి"*, *"వైఫై ఆఫ్ చేయి"* | *"वाईफाई चालू करो"*, *"बंद करो"* |
 | **Hardware** | Bluetooth / Hotspot | *"bluetooth"*, *"hotspot"* | *"బ్లూటూత్"*, *"హాట్‌స్పాట్"* | *"ब्लूटूथ"*, *"हॉटस्पॉट"* |
 | **Hardware** | Take Screenshot | *"take a screenshot"*, *"screenshot"* | *"స్క్రీన్ షాట్ తీయి"* | *"स्क्रीनशॉट लो"* |
