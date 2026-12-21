@@ -1,9 +1,15 @@
-from core.offline_engine import offline_response, has_pending_state
+from core.offline_engine import (
+    offline_response,
+    has_pending_state,
+    clear_pending_states,
+    extract_code_language,
+    generate_and_save_code,
+    msg as oe_msg,
+)
 from core.groq_engine import qwen_response, normalize_to_english_command
 from services.translator import from_english
 from services.tts import speak
 from controllers.productivity_controller import get_system_status, read_clipboard
-from controllers.code_controller import save_code_as_pdf
 from controllers.vision_controller import capture_and_describe
 from controllers.whatsapp_controller import send_whatsapp_message, make_whatsapp_call, reject_call
 from controllers.browser_controller import open_website, close_website, search_query
@@ -30,7 +36,11 @@ FAST_RESPONSES = {
 def handle_query(query, lang):
     query_l = query.lower().strip()
 
-    # 0️⃣ ACTIVE MULTI-TURN FLOWS (Confirmations, Code Language, Contact Save, Message Dictation)
+    if is_exit_command(query):
+        clear_pending_states()
+        return "__EXIT__"
+
+    # 0️⃣ ACTIVE MULTI-TURN FLOWS (Confirmations, Code Language, Contact Save, Message Dictation, Website Slot)
     if has_pending_state():
         if offline_response(query, lang):
             return None
@@ -57,6 +67,7 @@ def handle_query(query, lang):
         norm_cmd = normalize_to_english_command(query, lang)
         if norm_cmd and norm_cmd != "CHAT":
             if is_exit_command(norm_cmd):
+                clear_pending_states()
                 return "__EXIT__"
             if is_stop_command(norm_cmd):
                 return None
@@ -87,26 +98,23 @@ def handle_query(query, lang):
         speak(no_ans.get(lang, no_ans["en"]), lang)
         return None
 
-    # --- AUTO-DETECT AND SILENCE CODE BLOCKS ---
+    # --- AUTO-DETECT AND SAVE DIRECT CODE BLOCKS ---
     if "```" in english_answer:
+        from controllers.code_controller import save_code_as_pdf
         from core import offline_engine
-        if not offline_engine.PENDING_CODE_DATA:
+        lang_match = re.search(r'```(\w+)', english_answer)
+        code_lang = extract_code_language(lang_match.group(1)) if lang_match else None
+        detected = code_lang or extract_code_language(llm_query) or "python"
+        if not offline_engine.PENDING_CODE_DATA and not extract_code_language(llm_query) and not lang_match:
             offline_engine.PENDING_CODE_DATA = llm_query
-            from core.offline_engine import msg
-            speak(msg("ask_language", lang), lang)
+            speak(oe_msg("ask_language", lang), lang)
             return None
 
-        regex = r'```(?:\w+)?\s*\n?(.*?)\n?```'
-        blocks = re.findall(regex, english_answer, re.DOTALL)
-        if blocks:
-            lang_match = re.search(r'```(\w+)', english_answer)
-            code_lang = lang_match.group(1) if lang_match else "python"
-
-            pdf_msg = save_code_as_pdf(blocks[0], language=code_lang, task=llm_query if llm_lang == "en" else "Code Generation")
-            if lang in ("te", "hi"):
-                pdf_msg = from_english(pdf_msg, lang)
-            speak(pdf_msg, lang)
-            return None
+        pdf_msg = save_code_as_pdf(english_answer, language=detected, task=llm_query if llm_lang == "en" else "Code Generation")
+        if lang in ("te", "hi"):
+            pdf_msg = from_english(pdf_msg, lang)
+        speak(pdf_msg, lang)
+        return None
 
     final_output = english_answer
     already_localized = False
@@ -151,8 +159,8 @@ def handle_query(query, lang):
     elif "[WHATSAPP_DRAFT]" in clean_answer:
         name = clean_answer.split("[WHATSAPP_DRAFT]", 1)[1].strip()
         from core.offline_engine import start_whatsapp_dictation
-        final_output = start_whatsapp_dictation(name, lang)
-        already_localized = True
+        speak(start_whatsapp_dictation(name), "en")
+        return None
 
     elif "[WHATSAPP_CHAT]" in clean_answer:
         tools_data = clean_answer.split("[WHATSAPP_CHAT]", 1)[1].strip()
@@ -161,32 +169,30 @@ def handle_query(query, lang):
             final_output = send_whatsapp_message(parts[0].strip(), parts[1].strip())
         elif parts and parts[0].strip():
             from core.offline_engine import start_whatsapp_dictation
-            final_output = start_whatsapp_dictation(parts[0].strip(), lang)
-            already_localized = True
+            final_output = start_whatsapp_dictation(parts[0].strip())
         else:
-            need_msg = {
-                "en": "I need both a contact name and a message to send a WhatsApp, sir.",
-                "te": "వాట్సాప్ పంపడానికి కాంటాక్ట్ పేరు మరియు మెసేజ్ రెండూ కావాలి సార్.",
-                "hi": "व्हाट्सएप भेजने के लिए कॉन्टैक्ट नाम और मैसेज दोनों चाहिए सर।",
-            }
-            final_output = need_msg.get(lang, need_msg["en"])
-            already_localized = True
+            final_output = "I need both a contact name and a message to send a WhatsApp message, sir."
+        speak(final_output, "en")
+        return None
 
     elif "[WHATSAPP_CALL]" in clean_answer:
         name = clean_answer.split("[WHATSAPP_CALL]", 1)[1].strip()
-        final_output = make_whatsapp_call(name, video=False)
+        speak(make_whatsapp_call(name, video=False), "en")
+        return None
 
     elif "[WHATSAPP_VIDEO]" in clean_answer:
         name = clean_answer.split("[WHATSAPP_VIDEO]", 1)[1].strip()
-        final_output = make_whatsapp_call(name, video=True)
+        speak(make_whatsapp_call(name, video=True), "en")
+        return None
 
     elif "[WHATSAPP_REJECT]" in clean_answer:
-        final_output = reject_call()
+        speak(reject_call(), "en")
+        return None
 
     elif "[WHATSAPP_ADD_START]" in clean_answer:
         from core.offline_engine import start_whatsapp_contact_flow
-        final_output = start_whatsapp_contact_flow(lang)
-        already_localized = True
+        speak(start_whatsapp_contact_flow(), "en")
+        return None
 
     elif "[WHATSAPP_ADD]" in clean_answer:
         tools_data = clean_answer.split("[WHATSAPP_ADD]", 1)[1].strip()
@@ -196,18 +202,27 @@ def handle_query(query, lang):
             final_output = add_contact_to_db(parts[0].strip(), parts[1].strip())
         else:
             from core.offline_engine import start_whatsapp_contact_flow
-            final_output = start_whatsapp_contact_flow(lang)
-            already_localized = True
+            final_output = start_whatsapp_contact_flow()
+        speak(final_output, "en")
+        return None
 
     elif "[SYSTEM]" in clean_answer:
         final_output = get_system_status()
 
     elif "[CODE]" in english_answer:
         code_task = english_answer.split("[CODE]", 1)[1].strip() or llm_query
+        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', code_task):
+            norm_task = normalize_to_english_command(code_task, lang)
+            if norm_task and norm_task != "CHAT":
+                code_task = norm_task
+        # If programming language was already clearly named in the request, generate right away!
+        detected_lang = extract_code_language(code_task) or extract_code_language(llm_query) or extract_code_language(query)
+        if detected_lang:
+            generate_and_save_code(code_task, detected_lang, lang)
+            return None
         from core import offline_engine
         offline_engine.PENDING_CODE_DATA = code_task
-        from core.offline_engine import msg
-        speak(msg("ask_language", lang), lang)
+        speak(oe_msg("ask_language", lang), lang)
         return None
 
     # 5️⃣ ENSURE STRICT TARGET LANGUAGE OUTPUT

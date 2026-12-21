@@ -235,38 +235,38 @@ CANCEL_WORDS = [
 ]
 
 EXIT_WORDS = [
-    "friday exit",
+    "sleep friday",
+    "friday sleep",
     "go to sleep",
     "goodbye friday",
     "good night friday",
     "sleep now",
     "exit friday",
+    "friday exit",
     "exit",
-    "bye friday",
     "goodbye",
     "close friday",
 
     # Telugu
-    "వెళ్ళు",
-    "వెళ్ళిపో",
-    "నిద్ర",
+    "స్లీప్ ఫ్రైడే",
+    "నిద్రపో ఫ్రైడే",
     "నిద్రపో",
     "నిద్ర పో",
-    "గుడ్ నైట్",
     "గుడ్ నైట్ ఫ్రైడే",
     "గుడ్ బై ఫ్రైడే",
     "సెలవు ఫ్రైడే",
-    "బై ఫ్రైడే",
+    "వెళ్ళు",
+    "వెళ్ళిపో",
     "ముగించు",
 
     # Hindi
+    "स्लीप फ्राइडे",
+    "सो जाओ फ्राइडे",
+    "गुड नाइट फ्राइडे",
+    "गुड बाय फ्राइडे",
+    "अलविदा फ्राइडे",
     "सो जाओ",
     "अब सो जाओ",
-    "गुड नाइट",
-    "गुड नाइट फ्राइडे",
-    "अलविदा फ्राइडे",
-    "गुड बाय फ्राइडे",
-    "बाय फ्राइडे",
     "बंद हो जाओ",
 ]
 
@@ -352,10 +352,10 @@ _INTERRUPT_CANCEL_PHRASES = (
 )
 
 _INTERRUPT_EXIT_PHRASES = (
-    "go to sleep", "goodbye friday", "good night friday", "sleep now",
-    "friday exit", "bye friday", "close friday", "goodbye", "exit",
-    "నిద్ర", "గుడ్ నైట్", "వెళ్ళు", "ముగించు",
-    "सो जाओ", "गुड नाइट", "बंद हो जाओ",
+    "sleep friday", "friday sleep", "go to sleep", "goodbye friday", "good night friday",
+    "sleep now", "friday exit", "exit friday", "close friday", "goodbye", "exit",
+    "స్లీప్ ఫ్రైడే", "నిద్రపో ఫ్రైడే", "గుడ్ నైట్ ఫ్రైడే", "గుడ్ బై ఫ్రైడే", "నిద్రపో", "వెళ్ళు", "ముగించు",
+    "स्लीप फ्राइडे", "सो जाओ फ्राइडे", "गुड नाइट फ्राइडे", "अलविदा फ्राइडे", "सो जाओ", "बंद हो जाओ",
 )
 
 

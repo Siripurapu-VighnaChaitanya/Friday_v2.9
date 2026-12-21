@@ -19,6 +19,17 @@ PENDING_CONFIRM = None
 PENDING_CODE_DATA = None
 PENDING_WHATSAPP_MSG = None  # {"name": str, "phone": str, "parts": list[str]}
 PENDING_WHATSAPP_CONTACT = None  # {"stage": "name"|"phone", "name_parts": list[str], "phone_parts": list[str]}
+PENDING_WEBSITE_ACTION = None  # "open" | "close" | None
+
+
+def clear_pending_states():
+    """Clears all active multi-turn interaction states safely."""
+    global PENDING_CONFIRM, PENDING_CODE_DATA, PENDING_WHATSAPP_MSG, PENDING_WHATSAPP_CONTACT, PENDING_WEBSITE_ACTION
+    PENDING_CONFIRM = None
+    PENDING_CODE_DATA = None
+    PENDING_WHATSAPP_MSG = None
+    PENDING_WHATSAPP_CONTACT = None
+    PENDING_WEBSITE_ACTION = None
 
 # ================== WHATSAPP CONTACT SAVE HELPERS ==================
 _CONTACT_SAVE_TRIGGERS = {
@@ -165,8 +176,8 @@ def _space_digits(digits: str) -> str:
 
 
 def has_pending_state() -> bool:
-    """True when waiting for confirmation, code language, WhatsApp contact, or WhatsApp message draft."""
-    return bool(PENDING_CONFIRM or PENDING_CODE_DATA or PENDING_WHATSAPP_MSG or PENDING_WHATSAPP_CONTACT)
+    """True when waiting for confirmation, code language, website name, WhatsApp contact, or WhatsApp message draft."""
+    return bool(PENDING_CONFIRM or PENDING_CODE_DATA or PENDING_WHATSAPP_MSG or PENDING_WHATSAPP_CONTACT or PENDING_WEBSITE_ACTION)
 
 
 def _format_local_datetime(now: datetime.datetime, lang: str, kind: str, alarm_str: str = "") -> str:
@@ -229,22 +240,18 @@ def _localize_tool_result(text: str, lang: str) -> str:
 
 
 def start_whatsapp_contact_flow(lang: str = "en") -> str:
-    """Starts the 2-step guided WhatsApp contact saving flow (Name -> Number)."""
+    """Starts the 2-step guided WhatsApp contact saving flow strictly in English."""
     global PENDING_WHATSAPP_CONTACT
     PENDING_WHATSAPP_CONTACT = {
         "stage": "name",
         "name_parts": [],
         "phone_parts": [],
     }
-    prompt = {
-        "en": "Sure, sir. Please say the contact name — single word or multiple words — and say save contact name when you are done.",
-        "te": "సరే సార్. దయచేసి కాంటాక్ట్ పేరు చెప్పండి, ఒక పదం లేదా ఎక్కువ పదాలు చెప్పవచ్చు. పూర్తయ్యాక కాంటాక్ట్ పేరు సేవ్ చేయి అనండి.",
-        "hi": "ठीक है सर। कृपया कॉन्टैक्ट का नाम बोलें — एक शब्द या कई शब्द — और पूरा होने पर कॉन्टैक्ट नाम सेव करो कहें।",
-    }
-    return prompt.get(lang, prompt["en"])
+    return "Sure, sir. Switching to English for WhatsApp. Please say the contact name, and say save contact name when you are done."
 
 
-def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
+def _handle_whatsapp_contact_save(raw_query: str, lang: str = "en") -> bool:
+    """Handles 2-step contact saving strictly in English across EN/TE/HI sessions."""
     global PENDING_WHATSAPP_CONTACT
     from services.ui_server import update_ui_state
 
@@ -259,22 +266,12 @@ def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
     if draft["stage"] == "name":
         if q_norm in _NAME_CANCEL_WORDS:
             PENDING_WHATSAPP_CONTACT = None
-            msg_map = {
-                "en": "Contact saving cancelled, sir. I am listening again.",
-                "te": "కాంటాక్ట్ సేవ్ చేయడం రద్దు చేశాను సార్. మళ్ళీ వింటున్నాను.",
-                "hi": "कॉन्टैक्ट सेव करना रद्द कर दिया सर। मैं फिर से सुन रहा हूँ।",
-            }
-            speak(msg_map.get(lang, msg_map["en"]), lang)
+            speak("Contact saving cancelled, sir. I am listening again.", "en")
             return True
 
         if q_norm in _NAME_CLEAR_WORDS:
             draft["name_parts"] = []
-            msg_map = {
-                "en": "Contact name cleared, sir. Please say the contact name again.",
-                "te": "కాంటాక్ట్ పేరు క్లియర్ చేశాను సార్. మళ్ళీ పేరు చెప్పండి.",
-                "hi": "कॉन्टैक्ट नाम साफ कर दिया सर। कृपया नाम फिर से बोलें।",
-            }
-            speak(msg_map.get(lang, msg_map["en"]), lang)
+            speak("Contact name cleared, sir. Please say the contact name again.", "en")
             return True
 
         if q_norm in _NAME_UNDO_WORDS:
@@ -282,42 +279,19 @@ def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
                 removed = draft["name_parts"].pop()
                 current = " ".join(draft["name_parts"]).strip()
                 if current:
-                    undo_map = {
-                        "en": f"Removed {removed}. Contact name is now {current}, sir.",
-                        "te": f"{removed} తొలగించాను. ఇప్పుడు కాంటాక్ట్ పేరు {current} సార్.",
-                        "hi": f"{removed} हटा दिया गया। अब कॉन्टैक्ट नाम {current} है सर।",
-                    }
+                    speak(f"Removed {removed}. Contact name is now {current}, sir.", "en")
                 else:
-                    undo_map = {
-                        "en": f"Removed {removed}. Contact name is now empty, sir.",
-                        "te": f"{removed} తొలగించాను. ఇప్పుడు కాంటాక్ట్ పేరు ఖాళీగా ఉంది సార్.",
-                        "hi": f"{removed} हटा दिया गया। अब कॉन्टैक्ट नाम खाली है सर।",
-                    }
-                speak(undo_map.get(lang, undo_map["en"]), lang)
+                    speak(f"Removed {removed}. Contact name is now empty, sir.", "en")
             else:
-                empty_map = {
-                    "en": "Contact name is already empty, sir.",
-                    "te": "కాంటాక్ట్ పేరు ఇప్పటికే ఖాళీగా ఉంది సార్.",
-                    "hi": "कॉन्टैक्ट नाम पहले से खाली है सर।",
-                }
-                speak(empty_map.get(lang, empty_map["en"]), lang)
+                speak("Contact name is already empty, sir.", "en")
             return True
 
         if q_norm in _NAME_READ_WORDS:
             current = " ".join(draft["name_parts"]).strip()
             if current:
-                read_map = {
-                    "en": f"The contact name so far is {current}, sir.",
-                    "te": f"ఇప్పటివరకు కాంటాక్ట్ పేరు {current} సార్.",
-                    "hi": f"अभी तक कॉन्टैक्ट नाम {current} है सर।",
-                }
+                speak(f"The contact name so far is {current}, sir.", "en")
             else:
-                read_map = {
-                    "en": "You have not spoken a contact name yet, sir.",
-                    "te": "మీరు ఇంకా కాంటాక్ట్ పేరు చెప్పలేదు సార్.",
-                    "hi": "आपने अभी तक कॉन्टैक्ट नाम नहीं बोला है सर।",
-                }
-            speak(read_map.get(lang, read_map["en"]), lang)
+                speak("You have not spoken a contact name yet, sir.", "en")
             return True
 
         should_save_name = False
@@ -340,24 +314,13 @@ def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
         if should_save_name:
             full_name = " ".join(p for p in draft["name_parts"] if p).strip()
             if not full_name:
-                empty_name = {
-                    "en": "The contact name is empty, sir. Please speak the contact name first.",
-                    "te": "కాంటాక్ట్ పేరు ఖాళీగా ఉంది సార్. ముందు పేరు చెప్పండి.",
-                    "hi": "कॉन्टैक्ट नाम खाली है सर। पहले नाम बोलें।",
-                }
-                speak(empty_name.get(lang, empty_name["en"]), lang)
+                speak("The contact name is empty, sir. Please speak the contact name first.", "en")
                 return True
             draft["stage"] = "phone"
             draft["name_parts"] = [full_name]
-            msg_map = {
-                "en": f"Contact name saved as {full_name}, sir. Now please say the phone number, and say save contact number when you are done.",
-                "te": f"కాంటాక్ట్ పేరు {full_name} గా సేవ్ చేశాను సార్. ఇప్పుడు ఫోన్ నెంబర్ చెప్పి, పూర్తయ్యాక కాంటాక్ట్ నెంబర్ సేవ్ చేయి అనండి.",
-                "hi": f"कॉन्टैक्ट नाम {full_name} सेव हो गया सर। अब फोन नंबर बोलें और पूरा होने पर कॉन्टैक्ट नंबर सेव करो कहें।",
-            }
-            speak(msg_map.get(lang, msg_map["en"]), lang)
+            speak(f"Contact name saved as {full_name}, sir. Now please say the phone number, and say save contact number when you are done.", "en")
             return True
 
-        # Keep listening silently so single-word or multi-word names build cleanly
         preview = " ".join(draft["name_parts"]).strip()
         print(f"[Contact Name Draft] {preview}")
         update_ui_state("listening", message=f"Contact name: {preview}  (say 'save contact name' when done)")
@@ -366,22 +329,12 @@ def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
     # ---------- STAGE 2: CONTACT NUMBER ----------
     if q_norm in _NUM_CANCEL_WORDS:
         PENDING_WHATSAPP_CONTACT = None
-        msg_map = {
-            "en": "Contact saving cancelled, sir. I am listening again.",
-            "te": "కాంటాక్ట్ సేవ్ చేయడం రద్దు చేశాను సార్. మళ్ళీ వింటున్నాను.",
-            "hi": "कॉन्टैक्ट सेव करना रद्द कर दिया सर। मैं फिर से सुन रहा हूँ।",
-        }
-        speak(msg_map.get(lang, msg_map["en"]), lang)
+        speak("Contact saving cancelled, sir. I am listening again.", "en")
         return True
 
     if q_norm in _NUM_CLEAR_WORDS:
         draft["phone_parts"] = []
-        msg_map = {
-            "en": "Contact number cleared, sir. Please say the phone number again.",
-            "te": "కాంటాక్ట్ నెంబర్ క్లియర్ చేశాను సార్. మళ్ళీ ఫోన్ నెంబర్ చెప్పండి.",
-            "hi": "कॉन्टैक्ट नंबर साफ कर दिया सर। कृपया नंबर फिर से बोलें।",
-        }
-        speak(msg_map.get(lang, msg_map["en"]), lang)
+        speak("Contact number cleared, sir. Please say the phone number again.", "en")
         return True
 
     if q_norm in _NUM_UNDO_WORDS:
@@ -389,42 +342,19 @@ def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
             draft["phone_parts"].pop()
             current = "".join(draft["phone_parts"])
             if current:
-                undo_num = {
-                    "en": f"Removed the last digits. The number so far is {_space_digits(current)}, sir.",
-                    "te": f"చివరి అంకెలు తొలగించాను. ఇప్పటివరకు నెంబర్ {_space_digits(current)} సార్.",
-                    "hi": f"आखिरी अंक हटा दिए गए। अभी तक नंबर {_space_digits(current)} है सर।",
-                }
+                speak(f"Removed the last digits. The number so far is {_space_digits(current)}, sir.", "en")
             else:
-                undo_num = {
-                    "en": "Removed the last digits. The contact number is now empty, sir.",
-                    "te": "చివరి అంకెలు తొలగించాను. కాంటాక్ట్ నెంబర్ ఇప్పుడు ఖాళీగా ఉంది సార్.",
-                    "hi": "आखिरी अंक हटा दिए गए। अब कॉन्टैक्ट नंबर खाली है सर।",
-                }
-            speak(undo_num.get(lang, undo_num["en"]), lang)
+                speak("Removed the last digits. The contact number is now empty, sir.", "en")
         else:
-            empty_num = {
-                "en": "The contact number is already empty, sir.",
-                "te": "కాంటాక్ట్ నెంబర్ ఇప్పటికే ఖాళీగా ఉంది సార్.",
-                "hi": "कॉन्टैक्ट नंबर पहले से खाली है सर।",
-            }
-            speak(empty_num.get(lang, empty_num["en"]), lang)
+            speak("The contact number is already empty, sir.", "en")
         return True
 
     if q_norm in _NUM_READ_WORDS:
         current = "".join(draft["phone_parts"])
         if current:
-            read_num = {
-                "en": f"The contact number so far has {len(current)} digits: {_space_digits(current)}, sir.",
-                "te": f"ఇప్పటివరకు {len(current)} అంకెలు ఉన్నాయి: {_space_digits(current)} సార్.",
-                "hi": f"अभी तक {len(current)} अंक हैं: {_space_digits(current)} सर।",
-            }
+            speak(f"The contact number so far has {len(current)} digits: {_space_digits(current)}, sir.", "en")
         else:
-            read_num = {
-                "en": "You have not spoken any phone number yet, sir.",
-                "te": "మీరు ఇంకా ఫోన్ నెంబర్ చెప్పలేదు సార్.",
-                "hi": "आपने अभी तक कोई फोन नंबर नहीं बोला है सर।",
-            }
-        speak(read_num.get(lang, read_num["en"]), lang)
+            speak("You have not spoken any phone number yet, sir.", "en")
         return True
 
     should_save_num = False
@@ -443,12 +373,7 @@ def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
         if digits_chunk:
             draft["phone_parts"].append(digits_chunk)
         else:
-            no_digits = {
-                "en": "I did not hear any digits in that, sir. Please speak the phone number.",
-                "te": "అందులో అంకెలు వినిపించలేదు సార్. దయచేసి ఫోన్ నెంబర్ చెప్పండి.",
-                "hi": "उसमें कोई अंक सुनाई नहीं दिया सर। कृपया फोन नंबर बोलें।",
-            }
-            speak(no_digits.get(lang, no_digits["en"]), lang)
+            speak("I did not hear any digits in that, sir. Please speak the phone number.", "en")
             return True
 
     if should_save_num:
@@ -458,18 +383,13 @@ def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
 
         norm_phone = normalize_phone(all_digits)
         if not norm_phone:
-            inv_num = {
-                "en": f"I have {len(all_digits)} digits so far ({_space_digits(all_digits)}). Please speak a valid 10-digit or international number, or say clear contact number, sir.",
-                "te": f"ఇప్పటివరకు {len(all_digits)} అంకెలు ఉన్నాయి ({_space_digits(all_digits)}). దయచేసి సరైన 10 అంకెల నెంబర్ చెప్పండి లేదా కాంటాక్ట్ నెంబర్ క్లియర్ చేయి అనండి సార్.",
-                "hi": f"अभी तक {len(all_digits)} अंक हैं ({_space_digits(all_digits)})। कृपया सही 10 अंकों का नंबर बोलें या कॉन्टैक्ट नंबर साफ करो कहें सर।",
-            }
-            speak(inv_num.get(lang, inv_num["en"]), lang)
+            speak(f"I have {len(all_digits)} digits so far ({_space_digits(all_digits)}). Please speak a valid 10-digit or international number, or say clear contact number, sir.", "en")
             return True
 
         PENDING_WHATSAPP_CONTACT = None
         result = add_contact_to_db(full_name, norm_phone)
         print(f"[WhatsApp Contact Save] {result}")
-        speak(_localize_tool_result(result, lang), lang)
+        speak(result, "en")
         return True
 
     current = "".join(draft["phone_parts"])
@@ -517,34 +437,24 @@ _WA_READ_WORDS = {
 
 
 def start_whatsapp_dictation(name: str, lang: str = "en") -> str:
-    """Validates contact in Firebase and enters multi-turn listen-until-'send' dictation mode."""
+    """Validates contact in Firebase and enters listen-until-'send' dictation mode strictly in English."""
     global PENDING_WHATSAPP_MSG
     from controllers.whatsapp_controller import find_contact
 
     resolved_name, resolved_phone = find_contact(name)
     if not resolved_phone:
-        not_found = {
-            "en": f"Contact {name} was not found in your Firebase contacts, sir.",
-            "te": f"{name} అనే కాంటాక్ట్ మీ ఫైర్‌బేస్ కాంటాక్ట్స్‌లో కనిపించలేదు సార్.",
-            "hi": f"{name} नाम का कॉन्टैक्ट आपके फायरबेस कॉन्टैक्ट्स में नहीं मिला सर।",
-        }
-        return not_found.get(lang, not_found["en"])
+        return f"Contact {name} was not found in your Firebase contacts, sir."
 
     PENDING_WHATSAPP_MSG = {
         "name": resolved_name,
         "phone": resolved_phone,
         "parts": [],
     }
-    ready = {
-        "en": f"Ready to message {resolved_name}, sir. Speak your message, and say send message when you are done.",
-        "te": f"{resolved_name} కి మెసేజ్ చేయడానికి సిద్ధంగా ఉన్నాను సార్. మీ మెసేజ్ చెప్పి, పూర్తయినప్పుడు మెసేజ్ పంపు అని చెప్పండి.",
-        "hi": f"{resolved_name} को मैसेज करने के लिए तैयार हूँ सर। अपना मैसेज बोलें और पूरा होने पर मैसेज भेजो कहें।",
-    }
-    return ready.get(lang, ready["en"])
+    return f"Ready to message {resolved_name}, sir. Speak your message in English, and say send message when you are done."
 
 
-def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
-    """Accumulates spoken message phrases until the user explicitly says 'send'."""
+def _handle_whatsapp_dictation(raw_query: str, lang: str = "en") -> bool:
+    """Accumulates spoken message phrases strictly in English until user says 'send message'."""
     global PENDING_WHATSAPP_MSG
     from services.ui_server import update_ui_state
 
@@ -559,59 +469,31 @@ def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
     if q_norm in _WA_CANCEL_WORDS:
         target_name = draft["name"]
         PENDING_WHATSAPP_MSG = None
-        cancel_msg = {
-            "en": f"Message to {target_name} cancelled, sir.",
-            "te": f"{target_name} కి మెసేజ్ రద్దు చేశాను సార్.",
-            "hi": f"{target_name} को मैसेज रद्द कर दिया सर।",
-        }
-        speak(cancel_msg.get(lang, cancel_msg["en"]), lang)
+        speak(f"Message to {target_name} cancelled, sir.", "en")
         return True
 
     # 1. Clear / restart draft
     if q_norm in _WA_CLEAR_WORDS:
         draft["parts"] = []
-        cleared_msg = {
-            "en": f"Draft cleared for {draft['name']}, sir. You can speak a new message.",
-            "te": f"{draft['name']} డ్రాఫ్ట్ క్లియర్ చేశాను సార్. కొత్త మెసేజ్ చెప్పండి.",
-            "hi": f"{draft['name']} का ड्राफ्ट साफ कर दिया सर। नया मैसेज बोलें।",
-        }
-        speak(cleared_msg.get(lang, cleared_msg["en"]), lang)
+        speak(f"Draft cleared for {draft['name']}, sir. You can speak a new message.", "en")
         return True
 
     # 2. Undo last phrase
     if q_norm in _WA_UNDO_WORDS:
         if draft["parts"]:
             draft["parts"].pop()
-            undo_msg = {
-                "en": "Removed the last line, sir. Keep speaking or say send message.",
-                "te": "చివరి వాక్యం తొలగించాను సార్. కొనసాగించండి లేదా మెసేజ్ పంపు అని చెప్పండి.",
-                "hi": "आखिरी लाइन हटा दी सर। आगे बोलें या मैसेज भेजो कहें।",
-            }
+            speak("Removed the last line, sir. Keep speaking or say send message.", "en")
         else:
-            undo_msg = {
-                "en": "Your message draft is already empty, sir.",
-                "te": "మీ మెసేజ్ డ్రాఫ్ట్ ఖాళీగా ఉంది సార్.",
-                "hi": "आपका मैसेज ड्राफ्ट पहले से खाली है सर।",
-            }
-        speak(undo_msg.get(lang, undo_msg["en"]), lang)
+            speak("Your message draft is already empty, sir.", "en")
         return True
 
     # 3. Read back current draft
     if q_norm in _WA_READ_WORDS:
         current = " ".join(draft["parts"]).strip()
         if current:
-            read_msg = {
-                "en": f"Your message to {draft['name']} says: {current}",
-                "te": f"{draft['name']} కోసం మీ మెసేజ్: {current}",
-                "hi": f"{draft['name']} के लिए आपका मैसेज है: {current}",
-            }
+            speak(f"Your message to {draft['name']} says: {current}", "en")
         else:
-            read_msg = {
-                "en": f"You have not spoken any message for {draft['name']} yet, sir.",
-                "te": f"{draft['name']} కోసం మీరు ఇంకా మెసేజ్ చెప్పలేదు సార్.",
-                "hi": f"{draft['name']} के लिए आपने अभी तक कोई मैसेज नहीं बोला है सर।",
-            }
-        speak(read_msg.get(lang, read_msg["en"]), lang)
+            speak(f"You have not spoken any message for {draft['name']} yet, sir.", "en")
         return True
 
     # 4. Check explicit SEND trigger (standalone OR at the very end of the utterance)
@@ -632,12 +514,7 @@ def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
     if should_send:
         full_message = " ".join(p for p in draft["parts"] if p).strip()
         if not full_message:
-            empty_msg = {
-                "en": "Your message is empty, sir. Please speak your message before saying send message.",
-                "te": "మీ మెసేజ్ ఖాళీగా ఉంది సార్. పంపే ముందు మెసేజ్ చెప్పండి.",
-                "hi": "आपका मैसेज खाली है सर। भेजने से पहले कृपया मैसेज बोलें।",
-            }
-            speak(empty_msg.get(lang, empty_msg["en"]), lang)
+            speak("Your message is empty, sir. Please speak your message before saying send message.", "en")
             return True
 
         target_name = draft["name"]
@@ -645,20 +522,120 @@ def _handle_whatsapp_dictation(raw_query: str, lang: str) -> bool:
         PENDING_WHATSAPP_MSG = None
 
         from controllers.whatsapp_controller import send_whatsapp_message
-        sending_msg = {
-            "en": f"Sending message to {target_name}, sir.",
-            "te": f"{target_name} కి మెసేజ్ పంపుతున్నాను సార్.",
-            "hi": f"{target_name} को मैसेज भेज रहा हूँ सर।",
-        }
-        speak(sending_msg.get(lang, sending_msg["en"]), lang)
+        speak(f"Sending message to {target_name}, sir.", "en")
         result = send_whatsapp_message(target_name, full_message, phone=target_phone)
-        speak(_localize_tool_result(result, lang), lang)
+        speak(result, "en")
         return True
 
     # 5. Otherwise keep listening silently & show live draft in UI
     preview = " ".join(draft["parts"]).strip()
     print(f"[WhatsApp Draft -> {draft['name']}] {preview}")
     update_ui_state("listening", message=f"Draft for {draft['name']}: {preview}  (say 'send message' when done)")
+    return True
+
+
+_CODE_LANG_MAP = {
+    "python": "python", "py": "python",
+    "java": "java",
+    "cpp": "cpp", "c++": "cpp", "c plus plus": "cpp", "cplusplus": "cpp",
+    "c": "c",
+    "php": "php",
+    "javascript": "javascript", "js": "javascript",
+    "html": "html",
+    # Telugu (normal & spaced STT)
+    "పైథాన్": "python", "పైతాన్": "python", "పై తాన్": "python",
+    "జావా": "java", "జా వా": "java",
+    "సిప్లస్ప్లస్": "cpp", "సి ప్లస్ ప్లస్": "cpp", "సి ప్లస్": "cpp",
+    "సి": "c", "సీ": "c",
+    "పిహెచ్పి": "php", "పిహెచ్ పి": "php", "పిహెచ్‌పి": "php",
+    "జావాస్క్రిప్ట్": "javascript", "జావా స్క్రిప్ట్": "javascript",
+    "హెచ్టిఎమ్ఎల్": "html", "హెచ్టిఎంఎల్": "html", "హెచ్ టీ ఎం ఎల్": "html",
+    # Hindi (normal & spaced STT)
+    "पायथन": "python", "पाइथन": "python", "पाईथन": "python",
+    "जावा": "java",
+    "सीप्लसप्लस": "cpp", "सी प्लस प्लस": "cpp",
+    "सी": "c",
+    "पीएचपी": "php",
+    "जावास्क्रिप्ट": "javascript", "जावा स्क्रिप्ट": "javascript",
+    "एचटीएमएल": "html",
+}
+
+
+def extract_code_language(text: str) -> str | None:
+    """Extracts a supported programming language name from a spoken phrase (EN/TE/HI/compact)."""
+    import difflib
+    if not text:
+        return None
+    norm = normalize_command_text(text)
+    if norm in _CODE_LANG_MAP:
+        return _CODE_LANG_MAP[norm]
+    compact = norm.replace(" ", "")
+    if compact in _CODE_LANG_MAP:
+        return _CODE_LANG_MAP[compact]
+
+    for key in sorted(_CODE_LANG_MAP.keys(), key=len, reverse=True):
+        if key == "c":
+            continue
+        if re.search(rf'(?:^|\s){re.escape(key)}(?:\s|$)', norm):
+            return _CODE_LANG_MAP[key]
+
+    if re.search(r'\b(?:in c|c language|c program|c code)\b', norm):
+        return "c"
+
+    for tok in norm.split():
+        close = difflib.get_close_matches(tok, ("python", "java", "javascript", "html", "php", "cpp"), n=1, cutoff=0.78)
+        if close:
+            return close[0]
+    return None
+
+
+def generate_and_save_code(task: str, language: str, lang: str) -> bool:
+    """Generates clean compilable code via Groq with retry guard and saves a non-empty PDF to Desktop."""
+    from controllers.code_controller import save_code_as_pdf, _clean_code
+    from core.groq_engine import call_groq_chat, normalize_to_english_command
+
+    pdf_task = str(task or "").strip() or f"{language} program"
+    if re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', pdf_task):
+        norm_task = normalize_to_english_command(pdf_task, lang if lang in ("te", "hi") else "te")
+        if norm_task and norm_task != "CHAT":
+            pdf_task = norm_task
+        else:
+            pdf_task = f"{language.upper()} Code Generation"
+
+    gen_msg = {
+        "en": f"Generating {language} code, sir.",
+        "te": f"{language} కోడ్ తయారు చేస్తున్నాను సార్.",
+        "hi": f"{language} कोड तैयार कर रहा हूँ सर।",
+    }
+    speak(gen_msg.get(lang, gen_msg["en"]), lang)
+
+    code_prompt = (
+        f"Write complete, clean, working {language} code for: {pdf_task}. "
+        f"Interpret any minor speech transcription typos intelligently. "
+        f"Use plain ASCII English comments only. Return ONLY the code inside one ```{language} ... ``` block."
+    )
+    messages = [
+        {"role": "system", "content": f"You are an expert programmer. Output ONLY valid working {language} code inside a single ```{language} ... ``` block. Never output an empty code block or prose."},
+        {"role": "user", "content": code_prompt},
+    ]
+
+    code_result = call_groq_chat(messages, max_tokens=1600, temperature=0.1, prefer_fast=False, timeout=25)
+    cleaned = _clean_code(code_result or "")
+    if len(re.sub(r'\s+', '', cleaned)) < 10:
+        code_result = call_groq_chat(messages, max_tokens=1600, temperature=0.2, prefer_fast=False, timeout=30)
+        cleaned = _clean_code(code_result or "")
+
+    if len(re.sub(r'\s+', '', cleaned)) >= 10:
+        final_msg = save_code_as_pdf(code_result or cleaned, language=language, task=pdf_task)
+        speak(_localize_tool_result(final_msg, lang), lang)
+        return True
+
+    err_code = {
+        "en": "Sorry, I could not generate valid code for that request, sir.",
+        "te": "క్షమించండి సార్, సరైన కోడ్ తయారు చేయలేకపోయాను.",
+        "hi": "माफ करना सर, मैं सही कोड तैयार नहीं कर सका।",
+    }
+    speak(err_code.get(lang, err_code["en"]), lang)
     return True
 
 # ================== LANGUAGE MESSAGES ==================
@@ -802,40 +779,64 @@ VOLUME_WORDS = (
 )
 
 def offline_response(query, lang="en"):
-    global PENDING_CONFIRM, PENDING_CODE_DATA, PENDING_WHATSAPP_MSG, PENDING_WHATSAPP_CONTACT
+    global PENDING_CONFIRM, PENDING_CODE_DATA, PENDING_WHATSAPP_MSG, PENDING_WHATSAPP_CONTACT, PENDING_WEBSITE_ACTION
     q = query.lower().strip()
     now = datetime.datetime.now()
 
     if is_stop_command(q):
         stop_speaking()
-        PENDING_CONFIRM = None
-        PENDING_CODE_DATA = None
-        PENDING_WHATSAPP_MSG = None
-        PENDING_WHATSAPP_CONTACT = None
+        clear_pending_states()
         return True
 
-    # ----- WHATSAPP GUIDED CONTACT SAVE ("name" -> "phone") -----
+    # ----- WHATSAPP GUIDED CONTACT SAVE ("name" -> "phone", English-only) -----
     if PENDING_WHATSAPP_CONTACT:
-        return _handle_whatsapp_contact_save(query, lang)
+        return _handle_whatsapp_contact_save(query, "en")
 
     if is_cancel_command(q):
         stop_speaking()
-        PENDING_CONFIRM = None
-        PENDING_CODE_DATA = None
-        PENDING_WHATSAPP_MSG = None
-        PENDING_WHATSAPP_CONTACT = None
+        clear_pending_states()
         speak(msg("cancel", lang), lang)
         return True
 
-    # ----- TRIGGER GUIDED CONTACT SAVE (EN/TE/HI normalized) -----
-    q_trigger = normalize_command_text(q)
-    if q_trigger in _CONTACT_SAVE_TRIGGERS:
-        speak(start_whatsapp_contact_flow(lang), lang)
+    # ----- GUIDED WEBSITE NAME CAPTURE (listening in en-IN) -----
+    if PENDING_WEBSITE_ACTION:
+        action = PENDING_WEBSITE_ACTION
+        PENDING_WEBSITE_ACTION = None
+        if any(w in q for w in NO_WORDS):
+            speak(msg("cancel", lang), lang)
+            return True
+        site_target = re.sub(r'^(?:open|launch|close|website|site|the)\s+', '', q).strip()
+        site_target = re.sub(r'\s+(?:website|site)$', '', site_target).strip()
+        if not site_target:
+            PENDING_WEBSITE_ACTION = action
+            ask_site = {
+                "en": f"Please tell me the website name to {action}, sir.",
+                "te": "దయచేసి వెబ్సైట్ పేరు చెప్పండి సార్.",
+                "hi": "कृपया वेबसाइट का नाम बताएं सर।",
+            }
+            speak(ask_site.get(lang, ask_site["en"]), lang)
+            return True
+
+        from controllers.browser_controller import open_website, close_website
+        if action == "open":
+            if open_website(site_target):
+                speak(msg("open_app", lang, app=site_target), lang)
+            else:
+                speak(_localize_tool_result(f"I could not find the website {site_target}, sir.", lang), lang)
+        else:
+            PENDING_CONFIRM = lambda: speak(_localize_tool_result(close_website(site_target), lang), lang)
+            speak(msg("confirm", lang), lang)
         return True
 
-    # ----- WHATSAPP MULTI-TURN DICTATION ("listen until 'send'") -----
+    # ----- TRIGGER GUIDED CONTACT SAVE (English-only across all modes) -----
+    q_trigger = normalize_command_text(q)
+    if q_trigger in _CONTACT_SAVE_TRIGGERS:
+        speak(start_whatsapp_contact_flow("en"), "en")
+        return True
+
+    # ----- WHATSAPP MULTI-TURN DICTATION ("listen until 'send'", English-only) -----
     if PENDING_WHATSAPP_MSG:
-        return _handle_whatsapp_dictation(query, lang)
+        return _handle_whatsapp_dictation(query, "en")
 
     # ----- CONFIRMATION -----
     if PENDING_CONFIRM:
@@ -860,132 +861,59 @@ def offline_response(query, lang="en"):
             PENDING_CODE_DATA = None
             speak(msg("cancel", lang), lang)
             return True
-        # 1. Normalize Language Name (EN / TE / HI)
-        language_raw = normalize_command_text(q)
-        lang_map = {
-            # English
-            "python": "python", "java": "java", "cpp": "cpp", "c plus plus": "cpp",
-            "c++": "cpp", "c": "c", "php": "php", "javascript": "javascript", "js": "javascript",
-            "html": "html",
-            # Telugu
-            "పైథాన్": "python", "పైతాన్": "python", "జావా": "java",
-            "సి ప్లస్ ప్లస్": "cpp", "సి": "c", "పిహెచ్ పి": "php", "పిహెచ్‌పి": "php",
-            "జావా స్క్రిప్ట్": "javascript", "జావాస్క్రిప్ట్": "javascript",
-            "హెచ్టిఎమ్ఎల్": "html", "హెచ్టిఎంఎల్": "html",
-            # Hindi
-            "पायथन": "python", "पाइथन": "python", "जावा": "java",
-            "सी प्लस प्लस": "cpp", "सी": "c", "पीएचपी": "php",
-            "जावा स्क्रिप्ट": "javascript", "जावास्क्रिप्ट": "javascript",
-            "एचटीएमएल": "html",
-        }
-        
-        language = lang_map.get(language_raw, language_raw)
-        task = PENDING_CODE_DATA
-        PENDING_CODE_DATA = None 
-        
-        from controllers.code_controller import save_code_as_pdf
-        from core.groq_engine import call_groq_chat, normalize_to_english_command
 
-        # Ensure clean ASCII/English task banner on the generated PDF
-        pdf_task = task
-        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', str(task or "")):
-            norm_task = normalize_to_english_command(task, lang)
-            if norm_task and norm_task != "CHAT":
-                pdf_task = norm_task
-            else:
-                pdf_task = f"{language.upper()} Code"
-
-        gen_msg = {
-            "en": f"Generating {language} code for {task}, sir.",
-            "te": f"{language} కోడ్ తయారు చేస్తున్నాను సార్.",
-            "hi": f"{language} कोड तैयार कर रहा हूँ सर।",
-        }
-        speak(gen_msg.get(lang, gen_msg["en"]), lang)
-
-        # 2. Strict Groq Call with automatic model fallback & reasoning_effort="low"
-        code_prompt = (
-            f"Write complete, working {language} code for this task: {pdf_task}. "
-            f"Return ONLY the code inside a single ```{language} ... ``` markdown block. No extra explanations."
-        )
-        code_result = call_groq_chat(
-            [
-                {"role": "system", "content": f"You are a code generator. Output ONLY valid {language} code inside one ```{language} ... ``` markdown block. No prose."},
-                {"role": "user", "content": code_prompt},
-            ],
-            max_tokens=1500,
-            temperature=0.1,
-            prefer_fast=False,
-            timeout=25,
-        )
-
-        if code_result:
-            final_msg = save_code_as_pdf(code_result, language=language, task=pdf_task)
-            speak(_localize_tool_result(final_msg, lang), lang)
-        else:
-            err_code = {
-                "en": "Sorry, I could not generate the code, sir.",
-                "te": "క్షమించండి సార్, కోడ్ తయారు చేయలేకపోయాను.",
-                "hi": "माफ करना सर, मैं कोड तैयार नहीं कर सका।",
+        language = extract_code_language(q)
+        if not language:
+            retry_lang = {
+                "en": "I did not catch that language, sir. Please say Python, Java, C++, JavaScript, C, PHP, or HTML.",
+                "te": "ఆ భాష నాకు సరిగ్గా వినిపించలేదు సార్. పైథాన్, జావా, సి ప్లస్ ప్లస్, జావాస్క్రిప్ట్, లేదా హెచ్టిఎంఎల్ అని చెప్పండి.",
+                "hi": "मुझे वह भाषा समझ नहीं आई सर। कृपया पायथन, जावा, सी प्लस प्लस, जावास्क्रिप्ट, या एचटीएमएल बोलें।",
             }
-            speak(err_code.get(lang, err_code["en"]), lang)
+            speak(retry_lang.get(lang, retry_lang["en"]), lang)
+            return True
 
-        return True
+        task = PENDING_CODE_DATA
+        PENDING_CODE_DATA = None
+        return generate_and_save_code(task, language, lang)
 
 
     # Use normalized command text for reliable EN/TE/HI matching across ALL features
     q_cmd = normalize_command_text(q)
 
-    # ----- WHATSAPP REJECT / END CALL (TE / HI / EN zero-token fast path) -----
+    # ----- WHATSAPP REJECT / END CALL (English reply across EN/TE/HI) -----
     _wa_reject_phrases = (
         "reject whatsapp call", "decline whatsapp call", "end whatsapp call",
-        "hang up whatsapp", "reject call", "decline call", "end call", "cancel call",
+        "hang up whatsapp", "reject call", "decline call", "end call", "cancel call", "hang up",
         "వాట్సాప్ కాల్ కట్ చేయి", "కాల్ కట్ చేయి", "రిజెక్ట్ కాల్", "కాల్ రిజెక్ట్ చేయి", "వాట్సాప్ కాల్ రిజెక్ట్ చేయి",
         "व्हाट्सएप कॉल रिजेक्ट करो", "व्हाट्सएप कॉल कट करो", "कॉल कट करो", "कॉल रिजेक्ट करो",
     )
     if any(p in q_cmd for p in _wa_reject_phrases):
         from controllers.whatsapp_controller import reject_call
-        speak(_localize_tool_result(reject_call(), lang), lang)
+        speak(reject_call(), "en")
         return True
 
-    # ----- WHATSAPP VIDEO / VOICE CALL (TE / HI zero-token fast path) -----
-    _wa_video_match = (
-        re.match(r'^(.+?)\s+కి\s+వాట్సాప్\s+వీడియో\s+కాల్\s+చేయి$', q_cmd)
-        or re.match(r'^(.+?)\s+को\s+व्हाट्सएप\s+वीडियो\s+कॉल\s+करो$', q_cmd)
-    )
-    if _wa_video_match:
+    # ----- ENGLISH WHATSAPP DIRECT FAST PATHS (speak strictly in English across EN/TE/HI) -----
+    _en_wa_video = re.match(r'^(?:video call|make a video call to|whatsapp video call)\s+(.+?)(?:\s+on whatsapp)?$', q_cmd)
+    if _en_wa_video and ("whatsapp" in q_cmd or q_cmd.startswith("video call ")):
         from controllers.whatsapp_controller import make_whatsapp_call
-        target = _wa_video_match.group(1).strip()
-        speak(_localize_tool_result(make_whatsapp_call(target, video=True), lang), lang)
+        speak(make_whatsapp_call(_en_wa_video.group(1).strip(), video=True), "en")
         return True
 
-    _wa_voice_match = (
-        re.match(r'^(.+?)\s+కి\s+వాట్సాప్\s+కాల్\s+చేయి$', q_cmd)
-        or re.match(r'^(.+?)\s+को\s+व्हाट्सएप\s+कॉल\s+करो$', q_cmd)
-    )
-    if _wa_voice_match:
+    _en_wa_voice = re.match(r'^(?:call|voice call|audio call|make a call to|call to)\s+(.+?)\s+on whatsapp$', q_cmd)
+    if _en_wa_voice:
         from controllers.whatsapp_controller import make_whatsapp_call
-        target = _wa_voice_match.group(1).strip()
-        speak(_localize_tool_result(make_whatsapp_call(target, video=False), lang), lang)
+        speak(make_whatsapp_call(_en_wa_voice.group(1).strip(), video=False), "en")
         return True
 
-    # ----- WHATSAPP MESSAGE ONE-SHOT & DRAFT START (TE / HI zero-token fast path) -----
-    _wa_oneshot_match = (
-        re.match(r'^(.+?)\s+కి\s+వాట్సాప్\s+మెసేజ్\s+పంపు\s+(.+?)(?:\s+అని)?$', q_cmd)
-        or re.match(r'^(.+?)\s+को\s+व्हाट्सएप\s+मैसेज\s+भेजो\s+(.+)$', q_cmd)
-    )
-    if _wa_oneshot_match:
+    _en_wa_oneshot = re.match(r'^send (?:a )?whatsapp message to (.+?) saying (.+)$', q_cmd)
+    if _en_wa_oneshot:
         from controllers.whatsapp_controller import send_whatsapp_message
-        target, body = _wa_oneshot_match.group(1).strip(), _wa_oneshot_match.group(2).strip()
-        speak(_localize_tool_result(send_whatsapp_message(target, body), lang), lang)
+        speak(send_whatsapp_message(_en_wa_oneshot.group(1).strip(), _en_wa_oneshot.group(2).strip()), "en")
         return True
 
-    _wa_draft_match = (
-        re.match(r'^(.+?)\s+కి\s+వాట్సాప్\s+మెసేజ్\s+పంపు$', q_cmd)
-        or re.match(r'^(.+?)\s+को\s+व्हाट्सएप\s+मैसेज\s+भेजो$', q_cmd)
-    )
-    if _wa_draft_match:
-        target = _wa_draft_match.group(1).strip()
-        speak(start_whatsapp_dictation(target, lang), lang)
+    _en_wa_draft = re.match(r'^(?:send (?:a )?whatsapp message to|message)\s+(.+?)(?:\s+on whatsapp)?$', q_cmd)
+    if _en_wa_draft and "whatsapp" in q_cmd:
+        speak(start_whatsapp_dictation(_en_wa_draft.group(1).strip(), "en"), "en")
         return True
 
     # ----- IDENTITY / CREATOR -----
@@ -1085,8 +1013,36 @@ def offline_response(query, lang="en"):
         speak(msg("screenshot", lang), lang)
         return True
 
-    # ----- OPEN WEBSITE / APP (EN / TE / HI word orders) -----
+    # ----- OPEN WEBSITE / APP (EN / TE / HI word orders + guided en-IN website capture) -----
     website_keywords = ("website", "వెబ్సైట్", "वेबसाइट")
+    if q_cmd in (
+        "open website", "open a website", "launch website",
+        "ఓపెన్ వెబ్సైట్", "వెబ్సైట్ ఓపెన్ చేయి", "వెబ్సైట్ తెరువు",
+        "वेबसाइट खोलो", "वेबसाइट ओपन करो",
+    ):
+        PENDING_WEBSITE_ACTION = "open"
+        ask_open = {
+            "en": "Which website should I open, sir? Please say the website name.",
+            "te": "ఏ వెబ్సైట్ ఓపెన్ చేయాలి సార్? వెబ్సైట్ పేరు ఇంగ్లీష్‌లో చెప్పండి.",
+            "hi": "कौन सी वेबसाइट खोलनी है सर? कृपया वेबसाइट का नाम बताएं।",
+        }
+        speak(ask_open.get(lang, ask_open["en"]), lang)
+        return True
+
+    if q_cmd in (
+        "close website", "close a website",
+        "క్లోజ్ వెబ్సైట్", "వెబ్సైట్ క్లోజ్ చేయి", "వెబ్సైట్ మూసేయి",
+        "वेबसाइट बंद करो", "वेबसाइट क्लोज करो",
+    ):
+        PENDING_WEBSITE_ACTION = "close"
+        ask_close = {
+            "en": "Which website tab should I close, sir? Please say the website name.",
+            "te": "ఏ వెబ్సైట్ ట్యాబ్ మూసేయాలి సార్? వెబ్సైట్ పేరు ఇంగ్లీష్‌లో చెప్పండి.",
+            "hi": "कौन सा वेबसाइट टैब बंद करना है सर? कृपया वेबसाइट का नाम बताएं।",
+        }
+        speak(ask_close.get(lang, ask_close["en"]), lang)
+        return True
+
     open_target = None
     for prefix in ("open ", "launch ", "ఓపెన్ ", "खोलो ", "ओपन "):
         if q_cmd.startswith(prefix):
@@ -1099,25 +1055,57 @@ def offline_response(query, lang="en"):
                 break
 
     if open_target and any(w in q_cmd for w in website_keywords):
-        from controllers.browser_controller import open_website
+        from controllers.browser_controller import open_website, _normalize_site_name
+        norm_site = _normalize_site_name(open_target)
+        # Never open non-ASCII Telugu/Hindi words as a .com domain; normalize via English brain first
+        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', norm_site):
+            return False
         if open_website(open_target):
-            speak(msg("open_app", lang, app=open_target), lang)
+            speak(msg("open_app", lang, app=norm_site), lang)
             return True
+        not_found_site = {
+            "en": f"I could not find the website {norm_site}, sir.",
+            "te": f"{norm_site} వెబ్సైట్ నాకు కనిపించలేదు సార్.",
+            "hi": f"मुझे {norm_site} वेबसाइट नहीं मिली सर।",
+        }
+        speak(not_found_site.get(lang, not_found_site["en"]), lang)
+        return True
 
     if open_target:
-        from controllers.app_controller import SYSTEM_APPS, normalize_app_name
-        from controllers.browser_controller import is_known_website, open_website
+        from controllers.app_controller import SYSTEM_APPS, APP_INDEX, fuzzy_match, normalize_app_name
+        from controllers.browser_controller import is_known_website, open_website, _normalize_site_name
 
         app_norm = normalize_app_name(open_target)
-        # If target is a known website (like 'linkedin', 'github', 'యూట్యూబ్') and not an installed Windows system app, open it directly
+        site_norm = _normalize_site_name(open_target)
+
+        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', app_norm) and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', site_norm):
+            return False
+
         if app_norm not in SYSTEM_APPS and is_known_website(open_target):
             if open_website(open_target):
-                speak(msg("open_app", lang, app=open_target), lang)
+                speak(msg("open_app", lang, app=site_norm), lang)
                 return True
-        # If TE/HI name stayed non-ASCII (e.g., phonetic website/app not in offline map), escalate to English brain
-        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', app_norm):
-            return False
-        open_app(open_target, lang, msg)
+
+        is_app = bool(
+            app_norm in SYSTEM_APPS
+            or fuzzy_match(app_norm, SYSTEM_APPS.keys())
+            or any(app_norm in k for k in APP_INDEX)
+            or fuzzy_match(app_norm, list(APP_INDEX.keys()))
+        )
+        if is_app:
+            open_app(open_target, lang, msg)
+            return True
+
+        if open_website(open_target):
+            speak(msg("open_app", lang, app=site_norm), lang)
+            return True
+
+        not_found_any = {
+            "en": f"I could not find any app or website named {open_target}, sir.",
+            "te": f"{open_target} అనే యాప్ లేదా వెబ్సైట్ నాకు కనిపించలేదు సార్.",
+            "hi": f"मुझे {open_target} नाम का कोई ऐप या वेबसाइट नहीं मिली सर।",
+        }
+        speak(not_found_any.get(lang, not_found_any["en"]), lang)
         return True
 
     # ----- CLOSE WEBSITE / APP (EN / TE / HI word orders) -----
@@ -1133,29 +1121,36 @@ def offline_response(query, lang="en"):
                 break
 
     if close_target and any(w in q_cmd for w in website_keywords):
-        from controllers.browser_controller import close_website
+        from controllers.browser_controller import close_website, _normalize_site_name
         website_to_close = close_target
         for w in website_keywords:
             if website_to_close.endswith(w):
                 website_to_close = website_to_close[:-len(w)].strip()
                 break
-        
+        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', _normalize_site_name(website_to_close)):
+            return False
         PENDING_CONFIRM = lambda: speak(_localize_tool_result(close_website(website_to_close), lang), lang)
         speak(msg("confirm", lang), lang)
         return True
 
     if close_target:
-        from controllers.app_controller import APP_PROCESS_MAP, normalize_app_name
-        from controllers.browser_controller import is_known_website, close_website
+        from controllers.app_controller import APP_PROCESS_MAP, normalize_app_name, fuzzy_match
+        from controllers.browser_controller import close_website, _normalize_site_name
 
         app_norm = normalize_app_name(close_target)
-        if app_norm not in APP_PROCESS_MAP and is_known_website(close_target):
-            PENDING_CONFIRM = lambda: speak(_localize_tool_result(close_website(close_target), lang), lang)
-            speak(msg("confirm", lang), lang)
-            return True
-        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', app_norm):
+        site_norm = _normalize_site_name(close_target)
+        if lang in ("te", "hi") and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', app_norm) and re.search(r'[\u0c00-\u0c7f\u0900-\u097f]', site_norm):
             return False
-        PENDING_CONFIRM = lambda: close_app(close_target, lang, msg)
+
+        is_close_app = bool(
+            app_norm in ("file manager", "file explorer", "explorer", "whatsapp", "camera", "microsoft store")
+            or app_norm in APP_PROCESS_MAP
+            or fuzzy_match(app_norm, APP_PROCESS_MAP.keys())
+        )
+        if is_close_app:
+            PENDING_CONFIRM = lambda: close_app(close_target, lang, msg)
+        else:
+            PENDING_CONFIRM = lambda: speak(_localize_tool_result(close_website(close_target), lang), lang)
         speak(msg("confirm", lang), lang)
         return True
 
@@ -1191,15 +1186,28 @@ def offline_response(query, lang="en"):
         speak(msg("hotspot", lang), lang)
         return True
 
-    # ----- VOLUME -----
-    match = re.search(r'(\d+)\s*(percent|%|శాతం|प्रतिशत)', q_cmd)
-    if any(w in q_cmd for w in VOLUME_WORDS) and match:
-        p = int(match.group(1))
-        if set_volume(p):
-            speak(msg("volume_set", lang, value=p), lang)
-        else:
-            speak(_localize_tool_result("I could not adjust system volume right now, sir.", lang), lang)
-        return True
+    # ----- VOLUME (30%, 50%, 75%, 100%, any 0-100%, plus up/down) -----
+    if any(w in q_cmd for w in VOLUME_WORDS):
+        vol_text = q_cmd
+        for word_val, num_val in (
+            ("డెబ్బై ఐదు", "75"), ("డెబ్భై ఐదు", "75"), ("ముప్పై", "30"), ("యాభై", "50"),
+            ("వంద", "100"), ("నూరు", "100"), ("నలభై", "40"), ("అరవై", "60"),
+            ("ఎనభై", "80"), ("తొంభై", "90"), ("ఇరవై", "20"), ("పది", "10"),
+            ("पचहत्तर", "75"), ("तीस", "30"), ("पचास", "50"), ("सौ", "100"),
+            ("बीस", "20"), ("पच्चीस", "25"), ("चालीस", "40"), ("साठ", "60"),
+            ("सत्तर", "70"), ("अस्सी", "80"), ("नब्बे", "90"),
+        ):
+            if word_val in vol_text:
+                vol_text = vol_text.replace(word_val, num_val)
+
+        match = re.search(r'(\d{1,3})\s*(?:percent|%|శాతం|प्रतिशत)', vol_text) or re.search(r'(?<!\d)(\d{1,3})(?!\d)', vol_text)
+        if match:
+            p = max(0, min(100, int(match.group(1))))
+            if set_volume(p):
+                speak(msg("volume_set", lang, value=p), lang)
+            else:
+                speak(_localize_tool_result("I could not adjust system volume right now, sir.", lang), lang)
+            return True
 
     if any(p in q_cmd for p in ("increase volume", "volume up", "వాల్యూమ్ పెంచు", "आवाज बढ़ाओ", "वॉल्यूम बढ़ाओ")):
         if volume_up():

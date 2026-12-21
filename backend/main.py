@@ -63,12 +63,8 @@ def main_loop():
 
         if is_cancel_command(query):
             stop_speaking()
-            # Clear pending state on soft cancel
-            from core import offline_engine
-            offline_engine.PENDING_CONFIRM = None
-            offline_engine.PENDING_CODE_DATA = None
-            offline_engine.PENDING_WHATSAPP_MSG = None
-            offline_engine.PENDING_WHATSAPP_CONTACT = None
+            from core.offline_engine import clear_pending_states
+            clear_pending_states()
             
             ack = {
                 "en": "Got it, sir. I'm listening again.",
@@ -80,21 +76,15 @@ def main_loop():
 
         if is_stop_command(query):
             stop_speaking()   # 🔥 HARD STOP TTS
-            from core import offline_engine
-            offline_engine.PENDING_CONFIRM = None
-            offline_engine.PENDING_CODE_DATA = None
-            offline_engine.PENDING_WHATSAPP_MSG = None
-            offline_engine.PENDING_WHATSAPP_CONTACT = None
+            from core.offline_engine import clear_pending_states
+            clear_pending_states()
             update_ui_state("idle")
             continue
 
         if is_exit_command(query):
             stop_speaking()   # stop any ongoing speech
-            from core import offline_engine
-            offline_engine.PENDING_CONFIRM = None
-            offline_engine.PENDING_CODE_DATA = None
-            offline_engine.PENDING_WHATSAPP_MSG = None
-            offline_engine.PENDING_WHATSAPP_CONTACT = None
+            from core.offline_engine import clear_pending_states
+            clear_pending_states()
             
             sleep_msg = {
                 "en": "Going back to sleep, sir. Say hello friday to wake me up.",
@@ -119,11 +109,8 @@ def main_loop():
             action_signal = handle_query(query, LANGUAGE)
             if action_signal == "__EXIT__":
                 stop_speaking()
-                from core import offline_engine
-                offline_engine.PENDING_CONFIRM = None
-                offline_engine.PENDING_CODE_DATA = None
-                offline_engine.PENDING_WHATSAPP_MSG = None
-                offline_engine.PENDING_WHATSAPP_CONTACT = None
+                from core.offline_engine import clear_pending_states
+                clear_pending_states()
                 sleep_msg = {
                     "en": "Going back to sleep, sir. Say hello friday to wake me up.",
                     "te": "నిద్రపోతున్నాను సార్. మళ్ళీ నన్ను లేపాలంటే హలో ఫ్రైడే అని పిలవండి.",

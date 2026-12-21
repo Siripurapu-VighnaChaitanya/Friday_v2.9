@@ -23,6 +23,12 @@ def listen_for_command(lang="en"):
     from core import offline_engine
     was_speaking = tts.IS_SPEAKING
     contact_mode = bool(offline_engine.PENDING_WHATSAPP_CONTACT)
+    english_slot_mode = bool(
+        offline_engine.PENDING_WHATSAPP_CONTACT
+        or offline_engine.PENDING_WHATSAPP_MSG
+        or offline_engine.PENDING_CODE_DATA
+        or getattr(offline_engine, "PENDING_WEBSITE_ACTION", None)
+    )
 
     with sr.Microphone() as source:
 
@@ -71,8 +77,9 @@ def listen_for_command(lang="en"):
 
     try:
         # ---- RECOGNITION ----
-        # Always use en-IN while saving a contact name/number so English names & digits match Firebase cleanly
-        if contact_mode:
+        # Use en-IN for WhatsApp contacts/dictation, Code programming language, and Website names
+        # so English names, code keywords, and website names are never garbled into Telugu/Hindi script.
+        if english_slot_mode:
             text = recognizer.recognize_google(audio, language="en-IN").lower()
         elif lang == "te":
             text = recognizer.recognize_google(audio, language="te-IN").lower()
