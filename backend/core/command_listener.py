@@ -23,6 +23,12 @@ def listen_for_command(lang="en"):
     from core import offline_engine
     was_speaking = tts.IS_SPEAKING
     contact_mode = bool(offline_engine.PENDING_WHATSAPP_CONTACT)
+    english_slot_mode = bool(
+        offline_engine.PENDING_WHATSAPP_CONTACT
+        or offline_engine.PENDING_WHATSAPP_MSG
+        or offline_engine.PENDING_CODE_DATA
+        or getattr(offline_engine, "PENDING_WEBSITE_ACTION", None)
+    )
 
     with sr.Microphone() as source:
 
@@ -71,14 +77,16 @@ def listen_for_command(lang="en"):
 
     try:
         # ---- RECOGNITION ----
-        if lang == "te":
+        # Use en-IN for WhatsApp contacts/dictation, Code programming language, and Website names
+        # so English names, code keywords, and website names are never garbled into Telugu/Hindi script.
+        if english_slot_mode:
+            text = recognizer.recognize_google(audio, language="en-IN").lower()
+        elif lang == "te":
             text = recognizer.recognize_google(audio, language="te-IN").lower()
         elif lang == "hi":
             text = recognizer.recognize_google(audio, language="hi-IN").lower()
         else:
-            # Use en-IN during contact name/number dictation for better Indian single-word name accuracy
-            stt_locale = "en-IN" if contact_mode else "en-US"
-            text = recognizer.recognize_google(audio, language=stt_locale).lower()
+            text = recognizer.recognize_google(audio, language="en-US").lower()
 
         # Reject noise artifacts (less than 2 chars is not a real command)
         if not text or len(text.strip()) < 2:
@@ -89,7 +97,13 @@ def listen_for_command(lang="en"):
             interrupt = match_interrupt_command(text, tts.CURRENT_TEXT)
             if interrupt:
                 print(f"Interrupt command detected ({interrupt}) from: '{text}'")
-                return interrupt
+                # Return canonical multi-word phrases so main.py always matches locally (never hits Groq)
+                canonical_map = {
+                    "stop": "stop speaking",
+                    "cancel": "cancel command",
+                    "exit": "friday exit",
+                }
+                return canonical_map.get(interrupt, interrupt)
             else:
                 # Ignore Friday's own voice echo while speaking
                 return None

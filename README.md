@@ -22,7 +22,8 @@
 - **Security Passcode Gateway**: Voice-authenticated pin check requiring a specific passcode (`0010`) before granting system access.
 - **Offline System Controllers**:
   - Alarms & Clock integration (Windows Clock automation with improved AM/PM & multilingual NLP parsing).
-- **WhatsApp Messaging & Calling (Desktop Version):**
+- **WhatsApp Messaging & Calling (Desktop Version — English-Only Mode Across All Languages):**
+  *(Runs and speaks cleanly in **English** with `en-IN` voice capture even during Telugu or Hindi sessions so names, messages, and controls never mismatch.)*
   - **Save or Update Contact (Two Ways):**
     - **One-Shot Save:** Say `"save contact Mom with number 9876543210"`.
     - **Step-by-Step Guided Save (Both Desktop & Web):** Say `"save contact number"` or `"save phone number"`.
@@ -46,7 +47,9 @@
   - All draft controls (**`read message`**, **`undo message`**, **`clear message`**, **`cancel message`**, **`send message`**) plus one-shot messaging that opens WhatsApp with the message already typed in so you just click Send.
   - Voice and video calls open the person's chat so you can tap Call in one click, plus a normal Phone Call button for voice calls. (Browsers block websites from clicking Send, Call, or Reject inside WhatsApp automatically — full automatic calling and rejecting work in the Windows Desktop version.)
 - **Real-Time Terminal Session Log**: Hacker-themed HUD stream showing live queries, responses, and timestamps.
-- **Instant Interrupt Controls**: Hard Stop (*"stop"*, *"shut up"*, *"ఆపు"*, *"रुको"*) and Soft Cancel (*"cancel"*, *"sorry"*, *"వద్దు"*, *"छोड़ो"*).
+- **Strict Trilingual Voice System**: Choose **English**, **Telugu (`te-IN`)**, or **Hindi (`hi-IN`)** — Friday keeps every reply, prompt, local date/time/day, and tool result strictly in your chosen language (except WhatsApp flows, which intentionally run in English-only across all languages for maximum contact/message accuracy). Unrecognized/colloquial Telugu & Hindi commands (plus mixed Tenglish/Hinglish code & app requests) normalize cleanly to canonical English intents so all Desktop tools execute reliably. During guided Website (`"open website"`/`"close website"`), Code programming-language, and WhatsApp slots, recognition automatically switches to Indian English (`en-IN`).
+- **Real Audio-Driven 3D Lip-Sync & Thinking Expression**: Both Desktop and Web animate the 3D avatar's lips directly from the real audio loudness (mouth closes naturally during pauses). On Desktop, the face also shows the `thinking` expression while processing.
+- **Reliable 2-/3-Word Interrupt Controls**: Hard Stop (*"stop speaking"*, *"stop talking"*, *"please stop"*, *"ఆపు ఆపు"*, *"మాట్లాడటం ఆపు"*, *"बोलना बंद करो"*, *"रुको रुको"*) and Soft Cancel (*"cancel command"*, *"cancel that"*, *"cancel it"*, *"never mind"*, *"క్యాన్సల్ చేయి"*, *"రద్దు చేయి"*, *"कैंसिल करो"*, *"रद्द करो"*). Single-word *"cancel"* is disabled so it never triggers by mistake. *(Reminders are currently disabled.)*
 
 ---
 
@@ -240,22 +243,22 @@ Friday implements dynamic microphone sensitivity in `command_listener.py` to all
 
 | Parameter | Normal Mode (Friday is Silent) | Interrupt Mode (Friday is Speaking) |
 | :--- | :--- | :--- |
-| **Energy Threshold** | `200` (Sensitive to subtle voice) | `300` (Rejects background speaker audio) |
-| **Pause Threshold** | `0.75` seconds | `0.30` seconds (Fast cutoff) |
-| **Non-speaking Duration** | `0.40` seconds | `0.15` seconds |
-| **Listen Timeout** | `6.0` seconds | `3.5` seconds |
-| **Phrase Time Limit** | `10.0` seconds | `3.5` seconds |
+| **Energy Threshold** | `200` (Sensitive to subtle voice) | `240` (Balances speech vs speaker echo) |
+| **Pause Threshold** | `0.75` seconds | `0.45` seconds |
+| **Non-speaking Duration** | `0.40` seconds | `0.30` seconds |
+| **Listen Timeout** | `6.0` seconds | `2.0` seconds |
+| **Phrase Time Limit** | `10.0` seconds | `2.2` seconds |
 | **Command Acceptance** | Full vocabulary & complex queries | **Strictly** Interrupts: Stop, Cancel, Exit |
 
-### Interrupt Word Classes:
-- **🛑 Hard Stop (`is_stop_command`)**:  
-  *"stop"*, *"stop speaking"*, *"stop talking"*, *"shut up"*, *"be quiet"*, *"quiet please"*, *"that's enough"*, *"ఆపు"*, *"ఆపండి"*, *"చాలు"*, *"రుకో"*, *"बस करो"*, *"चुप रहो"*, *"बंद करो"*.  
-  *Immediately halts audio playback, unloads Pygame buffers, and sets UI to idle.*
+### Interrupt Word Classes (2- or 3-Word Phrases):
+- **🛑 Hard Stop (`is_stop_command` + echo-aware interrupt matching)**:  
+  *"stop speaking"*, *"stop talking"*, *"please stop"*, *"just stop"*, *"stop now"*, *"stop it"*, *"stop stop"*, *"shut up"*, *"be quiet"*, *"that's enough"*, *"ఆపు ఆపు"*, *"మాట్లాడటం ఆపు"*, *"చాలు ఆపు"*, *"ఆపండి"*, *"बोलना बंद करो"*, *"बंद करो"*, *"चुप रहो"*, *"बस करो"*, *"रुको रुको"*.  
+  *Immediately stops audio playback (even before audio finishes generating) and clears any pending action.*
 - **🔄 Soft Cancel (`is_cancel_command`)**:  
-  *"sorry"*, *"cancel"*, *"my mistake"*, *"that's wrong"*, *"ignore that"*, *"forget it"*, *"never mind"*, *"క్షమించండి"*, *"క్యాన్సల్"*, *"వద్దు"*, *"మాఫ్ కర్నా"*, *"छोड़ो"*.  
-  *Clears pending actions, acknowledges ("Got it, sir. I'm listening again."), and immediately re-listens.*
+  *"cancel command"*, *"cancel that"*, *"cancel it"*, *"cancel now"*, *"please cancel"*, *"never mind"*, *"ignore that"*, *"forget it"*, *"my mistake"*, *"that's wrong"*, *"క్యాన్సల్ చేయి"*, *"రద్దు చేయి"*, *"వద్దు ఆపు"*, *"అవసరం లేదు"*, *"कैंसिल करो"*, *"रद्द करो"*, *"माफ करना"*, *"छोड़ दो"*, *"रहने दो"*.  
+  *Single-word `"cancel"` is disabled so it never triggers by mistake. Clears pending confirmations/drafts and returns to listening.*
 - **💤 Sleep / Exit (`is_exit_command`)**:  
-  *"go to sleep"*, *"goodbye friday"*, *"good night friday"*, *"sleep now"*, *"exit"*, *"వెళ్ళు"*, *"నిద్ర"*, *"సో जाओ"*.  
+  *"sleep friday"*, *"goodbye friday"*, *"good night friday"*, *"go to sleep"*, *"sleep now"*, *"exit"*, *"స్లీప్ ఫ్రైడే"*, *"గుడ్ నైట్ ఫ్రైడే"*, *"నిద్రపో ఫ్రైడే"*, *"स्लीप फ्राइडे"*, *"गुड नाइट फ्राइडे"*, *"अलविदा फ्राइडे"*.  
   *Shuts down the active session and re-arms wake word detection.*
 - **🛡️ Self-Voice Echo Filter**:  
   Contains 30+ spoken prompt substrings across EN, TE, HI. If the microphone picks up Friday's own voice from speakers, it is automatically discarded.
@@ -307,12 +310,12 @@ flowchart TD
 | **App Launcher** | `app_controller.py` | Scans Windows Start Menu `.lnk` files on launch. Supports spoken aliases (*"vs code"* -> *"visual studio code"*) and multi-lingual names (*"వాట్సాప్"* -> *"whatsapp"*). Uses `difflib.get_close_matches` (cutoff 0.6) for fuzzy matching. Closes processes safely using PowerShell COM for Explorer and `taskkill` for Win32 apps with safety confirmation prompts. |
 | **Browser** | `browser_controller.py` | Manages Chrome web navigation. Maps 12+ top websites, supports custom domains, performs Google searches, and iterates through up to 20 Chrome tabs using `Ctrl+Tab` to locate and close specific website tabs with `Ctrl+W`. |
 | **Code PDF** | `code_controller.py` | Custom `FPDF2` engine formatting generated code into dark-mode syntax sheets. Features language accent banners (Python Blue, JS Yellow, Java Orange, C++ Steel Blue, HTML Red, PHP Purple), alternating line background fills, Courier line numbering, continuation wrap arrows, and desktop file export. |
-| **Currency** | `currency_controller.py` | Converts between global currencies (USD, INR, EUR, GBP, JPY) using real-time rates from CurrencyAPI. Parses amounts and currency tokens dynamically. |
+| **Currency** | `currency_controller.py` | Converts live rates via CurrencyAPI. **Desktop** supports `USD, INR, EUR, GBP, JPY` (5 currencies). **Web** supports `USD, INR, EUR, GBP, JPY, AUD, CAD, AED, SGD, CHF, CNY, SAR, KRW` (13 currencies). |
 | **Maps** | `map_controller.py` | Uses OpenStreetMap Nominatim Geocoding API to resolve coordinates without requiring an API key. Uses a Chrome user-agent header to bypass bot blocks, then opens Google Maps directly at the exact latitude/longitude. |
 | **News** | `news_controller.py` | Queries NewsAPI for top 3 headlines across 7 categories (`business`, `entertainment`, `general`, `health`, `science`, `sports`, `technology`). Strips publisher tags and reads headlines as spoken numbers. |
 | **Productivity** | `productivity_controller.py` | Inspects system hardware diagnostics via `psutil` (CPU percentage, RAM utilization, Battery level). Reads text from the Windows clipboard via `pyperclip.paste()` with length-capping safety. |
-| **System** | `system_controller.py` | Adjusts master Windows audio using Windows Core Audio API (`pycaw` & `comtypes`). Controls WiFi state via `netsh` interface queries (with confirmation for disabling), and opens Windows Bluetooth and Mobile Hotspot settings URIs. |
-| **Vision** | `vision_controller.py` | Screen inspection via `pyautogui.screenshot()`. Encodes the image to Base64 and sends it to a local Ollama instance running the `moondream` vision model at `http://localhost:11434/api/generate`. Deletes temporary files immediately. |
+| **System** | `system_controller.py` | Adjusts master Windows audio using Windows Core Audio API (`pycaw` `.EndpointVolume`). Controls WiFi state via `netsh` interface queries (with confirmation for disabling, and reports cleanly if Windows Administrator permission is needed), and opens Windows Bluetooth and Mobile Hotspot settings URIs. |
+| **Vision** | `vision_controller.py` | Screen inspection via `pyautogui.screenshot()`. Encodes the image to Base64 and sends it to a local Ollama instance running the `moondream` vision model at `http://localhost:11434/api/generate` (with friendly offline/timeout feedback). Deletes temporary files immediately. |
 | **Weather** | `weather_controller.py` | Fetches live weather conditions, city name, and Celsius temperatures from WeatherAPI.com. |
 | **WhatsApp** | `whatsapp_controller.py` | **Windows Desktop Version:** Saves/updates contacts in Firebase (with caching and automatic `+91` formatting for 10-digit numbers). Supports one-shot sending and listen-until-send multi-line dictation (`read message`, `undo message`, `clear message`, `cancel message`, `send message`). Safely locates the real WhatsApp Desktop window and clicks the real Send, Voice Call, Video Call, Decline, or End Call button (including restoring minimized or floating call windows). No hardcoded screen clicks or blind `Escape` key presses. **Web Version (`web/backend/controllers/whatsapp_controller.py`):** Saves contacts privately inside the user's browser, supports all 5 draft commands, opens WhatsApp with the message already typed in, and opens the chat (+ normal Phone Call button for voice) for 1-click calling. |
 
@@ -362,21 +365,21 @@ Friday's audio pipeline in `tts.py` provides natural neural speech with interrup
 | :--- | :--- | :--- | :--- | :--- |
 | **Startup** | Wake Word | *"hello friday"*, *"hi friday"*, *"friday"* | *"హలో ఫ్రైడే"* | *"हेलो फ्राइडे"* |
 | **Startup** | Security Passcode | *"0010"*, *"zero zero one zero"*, *"001"* | *"0010"* | *"0010"* |
-| **Control** | Hard Stop Speech | *"stop speaking"*, *"shut up"*, *"be quiet"* | *"ఆపు"*, *"ఆపండి"*, *"చాలు"* | *"रुको"*, *"बस करो"*, *"चुप रहो"* |
-| **Control** | Soft Cancel | *"cancel"*, *"sorry"*, *"forget it"* | *"క్యాన్సల్"*, *"క్షమించండి"*, *"వద్దు"* | *"कैंसिल"*, *"माफ करना"*, *"छोड़ो"* |
-| **Control** | Deactivate / Sleep | *"go to sleep"*, *"goodbye friday"*, *"exit"* | *"వెళ్ళు"*, *"నిద్ర"*, *"ముగించు"* | *"सो जाओ"*, *"गुड नाइट"* |
+| **Control** | Hard Stop Speech | *"stop speaking"*, *"stop talking"*, *"please stop"*, *"stop now"*, *"shut up"*, *"be quiet"* | *"ఆపు ఆపు"*, *"మాట్లాడటం ఆపు"*, *"చాలు ఆపు"*, *"ఆపండి"* | *"बोलना बंद करो"*, *"बंद करो"*, *"चुप रहो"*, *"बस करो"*, *"रुको रुको"* |
+| **Control** | Soft Cancel | *"cancel command"*, *"cancel that"*, *"cancel it"*, *"please cancel"*, *"never mind"*, *"ignore that"* | *"క్యాన్సల్ చేయి"*, *"రద్దు చేయి"*, *"వద్దు ఆపు"*, *"అవసరం లేదు"* | *"कैंसिल करो"*, *"रद्द करो"*, *"माफ करना"*, *"छोड़ दो"*, *"रहने दो"* |
+| **Control** | Deactivate / Sleep | *"sleep friday"*, *"goodbye friday"*, *"good night friday"*, *"go to sleep"* | *"స్లీప్ ఫ్రైడే"*, *"గుడ్ నైట్ ఫ్రైడే"*, *"నిద్రపో ఫ్రైడే"* | *"स्लीप फ्राइडे"*, *"गुड नाइट फ्राइडे"*, *"अलविदा फ्राइडे"* |
 | **Identity** | Who Are You | *"who are you"*, *"what is your name"* | *"నువ్వు ఎవరు"*, *"నీ పేరు ఏమిటి"* | *"तुम कौन हो"*, *"तुम्हारा नाम क्या है"* |
 | **Identity** | Who Created You | *"who created you"*, *"who made you"* | *"నిన్ను ఎవరు సృష్టించారు"* | *"तुम्हें किसने बनाया"* |
 | **Clock** | Spoken Time | *"what time is it"*, *"time"* | *"సమయం ఎంత"*, *"టైమ్"* | *"क्या समय हुआ है"*, *"समय"* |
 | **Clock** | Calendar Date | *"what is today's date"*, *"date"* | *"ఈ రోజు తేదీ ఎంత"*, *"తేదీ"* | *"आज क्या तारीख है"*, *"तारीख"* |
 | **Clock** | Day of the Week | *"what day is it today"* | *"ఈ రోజు ఏ వారం"* | *"आज कौन सा दिन है"* |
 | **Clock** | Set Windows Alarm | *"set alarm for 7:00 AM"*, *"wake me at 6 AM"* | *"7 గంటలకు అలారం పెట్టు"* | *"7 बजे अलार्म लगाओ"* |
-| **Apps** | Launch App | *"open chrome"*, *"open notepad"*, *"open vs code"* | *"ఓపెన్ క్రోమ్"*, *"ఓపెన్ వాట్సాప్"* | *"क्रोम खोलो"*, *"कैलकुलेटर खोलो"* |
-| **Apps** | Terminate App | *"close chrome"*, *"close notepad"* | *"క్లోజ్ క్రోమ్"*, *"క్లోజ్ వాట్సాప్"* | *"क्रोम बंद करो"* |
-| **Web** | Open Website | *"open youtube website"*, *"open github.com website"* | *"ఓపెన్ గూగుల్ వెబ్‌సైట్"* | *"यूट्यूब वेबसाइट खोलो"* |
-| **Web** | Close Web Tab | *"close youtube website"* | *"క్లోజ్ యూట్యూబ్ వెబ్‌సైట్"* | *"यूट्यूब वेबसाइट बंद करो"* |
+| **Apps** | Launch App | *"open chrome"*, *"open notepad"*, *"open vs code"* | *"ఓపెన్ క్రోమ్"*, *"ఓపెన్ వాట్సాప్"* | *"क्रोम खोलो"*, *"कैलकुलेटर खोलो"* (also *"खोलो क्रोम"*) |
+| **Apps** | Terminate App | *"close chrome"*, *"close notepad"* | *"క్లోజ్ క్రోమ్"*, *"క్లోజ్ వాట్సాప్"* | *"क्रोम बंद करो"*, *"व्हाट्सएप बंद करो"* |
+| **Web** | Open Website (Direct or 2-Step `en-IN`) | *"open youtube website"*, *"open linkedin"*, *"open website"* | *"లింక్డ్ఇన్ ఓపెన్ చెయ్"*, *"ఓపెన్ గూగుల్ వెబ్‌సైట్"*, *"వెబ్సైట్ ఓపెన్ చేయి"* | *"यूट्यूब वेबसाइट खोलो"*, *"लिंक्डइन खोलो"*, *"वेबसाइट खोलो"* |
+| **Web** | Close Web Tab (1 Clean Pass) | *"close youtube website"*, *"close website"* | *"క్లోజ్ యూట్యూబ్ వెబ్‌సైట్"*, *"వెబ్సైట్ క్లోజ్ చేయి"* | *"यूट्यूब वेबसाइट बंद करो"*, *"वेबसाइट बंद करो"* |
 | **Web** | Google Search | *"search for AI news"*, *"google python tutorials"* | *"సెర్చ్ చేయి తాజా వార్తలు"* | *"गूगल पर सर्च करो"* |
-| **Hardware** | Master Volume | *"set volume to 50 percent"*, *"increase volume"* | *"వాల్యూమ్ 80 శాతానికి పెట్టు"*, *"పెంచు"* | *"वॉल्यूम 50 प्रतिशत करो"*, *"बढ़ाओ"* |
+| **Hardware** | Master Volume | *"set volume to 30 / 50 / 75 / 100 percent"*, *"increase volume"*, *"decrease volume"* | *"వాల్యూమ్ 30 / 50 / 75 / 100 శాతం"*, *"వాల్యూమ్ పెంచు"* | *"वॉल्यूम 30 / 50 / 75 / 100 प्रतिशत"*, *"आवाज़ बढ़ाओ"*, *"आवाज़ कम करो"* |
 | **Hardware** | WiFi Toggle | *"wifi on"*, *"wifi off"* (requires confirmation) | *"వైఫై ఆన్ చేయి"*, *"వైఫై ఆఫ్ చేయి"* | *"वाईफाई चालू करो"*, *"बंद करो"* |
 | **Hardware** | Bluetooth / Hotspot | *"bluetooth"*, *"hotspot"* | *"బ్లూటూత్"*, *"హాట్‌స్పాట్"* | *"ब्लूटूथ"*, *"हॉटस्पॉट"* |
 | **Hardware** | Take Screenshot | *"take a screenshot"*, *"screenshot"* | *"స్క్రీన్ షాట్ తీయి"* | *"स्क्रीनशॉट लो"* |
@@ -386,19 +389,13 @@ Friday's audio pipeline in `tts.py` provides natural neural speech with interrup
 | **Internet** | Top Headlines | *"technology news"*, *"sports news"* | *"క్రీడా వార్తలు"* | *"टेक्नोलॉजी न्यूज़"* |
 | **Internet** | Map Location | *"show Hyderabad on map"*, *"navigate to airport"* | *"మ్యాప్స్ లో చార్మినార్ చూపించు"* | *"नक्शे पर ताजमहल दिखाओ"* |
 | **Internet** | Currency Rates | *"convert 50 USD to INR"* | *"50 డాలర్లను రూపాయల్లోకి మార్చు"* | *"100 डॉलर को रुपये में बदलो"* |
-| **WhatsApp** | Save Contact (Step-by-Step) | *"save contact number"* or *"save phone number"* → Step 1 Name (`read contact name`, `undo contact name`, `clear contact name`, `cancel contact name`, `save contact name`) → Step 2 Number (`read contact number`, `undo contact number`, `clear contact number`, `cancel contact number`, `save contact number`) | *"కాంటాక్ట్ నెంబర్ సేవ్ చేయి"* | *"कॉन्टैक्ट नंबर सेव करो"* |
-| **WhatsApp** | Save Contact (One-Shot) | *"save contact Mom with number 9876543210"* | *"కాంటాక్ట్ సేవ్ చేయి చైతన్య నెంబర్..."* | *"नया नंबर सेव करो..."* |
-| **WhatsApp** | Send Message Immediately | *"send whatsapp message to Mom saying I am home"* | *"చైతన్య కి వాట్సాప్ మెసేజ్ పంపు..."* | *"राहुल को व्हाट्सएप संदेश भेजो..."* |
-| **WhatsApp** | Start Multi-Line Draft | *"send a whatsapp message to Mom"* (Friday keeps listening until you say *"send message"*) | *"చైతన్య కి వాట్సాప్ మెసేజ్ పంపు"* | *"राहुल को व्हाट्सएप मैसेज भेजो"* |
-| **WhatsApp** | Read Draft Aloud | *"read message"* (reads back everything you spoke so far) | *"మెసేజ్ చదువు"* | *"मैसेज पढ़ो"* |
-| **WhatsApp** | Undo Last Line | *"undo message"* (removes only the last sentence you spoke) | *"మెసేజ్ అండూ"* / *"చివరి లైన్ తొలగించు"* | *"मैसेज अनडू"* / *"आखिरी लाइन हटाओ"* |
-| **WhatsApp** | Clear Entire Draft | *"clear message"* (erases the whole draft so you can start again) | *"మెసేజ్ క్లియర్ చేయి"* | *"मैसेज साफ करो"* |
-| **WhatsApp** | Cancel Message | *"cancel message"* (stops sending completely and returns to normal listening) | *"మెసేజ్ క్యాన్సల్ చేయి"* | *"मैसेज कैंसिल करो"* |
-| **WhatsApp** | Send Finished Draft | *"send message"* (sends on Desktop; opens WhatsApp pre-filled on Web) | *"మెసేజ్ పంపు"* | *"मैसेज भेजो"* |
-| **WhatsApp** | Voice Call / Video Call | *"call Mom on whatsapp"*, *"video call Mom on whatsapp"* *(Desktop calls automatically; Web opens the chat for 1-click calling plus a normal Phone Call button for voice)* | *"చైతన్య కి వాట్సాప్ కాల్ చేయి"* | *"राहुल को व्हाट्सएप वीडियो कॉल करो"* |
-| **WhatsApp** | Reject / End Call | *"reject call"*, *"end call"*, *"decline call"*, *"hang up"*, *"cancel call"*, *"disconnect"* *(Desktop ends automatically, even if minimized; Web explains browser limit)* | *"వాట్సాప్ కాల్ కట్ చేయి"* | *"कॉल कट करो"* |
+| **WhatsApp** | Save Contact (Step-by-Step, EN-only) | *"save contact number"* → Name (`read`/`undo`/`clear`/`cancel`/`save contact name`) → Number (`read`/`undo`/`clear`/`cancel`/`save contact number`) | Uses English prompts & `en-IN` across all languages (triggers work from TE/HI) | Uses English prompts & `en-IN` across all languages (triggers work from TE/HI) |
+| **WhatsApp** | Save Contact (One-Shot) | *"save contact Mom with number 9876543210"* | Runs & replies in English (`save contact...`) | Runs & replies in English (`save contact...`) |
+| **WhatsApp** | Send Message Immediately | *"send whatsapp message to Mom saying I am home"* | Runs & replies in English | Runs & replies in English |
+| **WhatsApp** | Start Multi-Line Draft | *"send a whatsapp message to Mom"* → dictate lines (`read`/`undo`/`clear`/`cancel`/`send message`) | Runs & listens in English (`send message`) | Runs & listens in English (`send message`) |
+| **WhatsApp** | Voice Call / Video Call / Reject | *"call Mom on whatsapp"*, *"video call Mom on whatsapp"*, *"reject call"* | Spoken & confirmed in English | Spoken & confirmed in English |
 | **Vision** | Screen OCR / Vision | *"what is on my screen"*, *"describe my screen"* | *"నా స్క్రీన్ మీద ఏముంది"* | *"मेरी स्क्रीन पर क्या है"* |
-| **Coding** | Generate Code to PDF | *"write code for bubble sort"*, *"fibonacci in python"* | *"ఫిబొనాచీ సిరీస్ కోసం కోడ్ రాయి"* | *"फाइबोनैचि कोड लिखो"* |
+| **Coding** | Generate Code to PDF (Always Prompts Language) | *"I want a code for a palindrome number"* → reply *"python"* | *"palindrome number కి కోడ్ రాయి"* → *"python"* | *"palindrome number के लिए कोड लिखो"* → *"python"* |
 
 ---
 

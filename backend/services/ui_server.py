@@ -48,6 +48,22 @@ def start_ui_server():
     t.start()
     print("UI WebSocket Server started on ws://localhost:8765")
 
+def broadcast_amplitude(level: float):
+    """Streams real-time speech RMS amplitude (0.0..1.0) to connected 3D avatar UIs."""
+    if not (CONNECTED_CLIENTS and SERVER_LOOP is not None and SERVER_LOOP.is_running()):
+        return
+    try:
+        clamped = max(0.0, min(1.0, float(level)))
+    except Exception:
+        clamped = 0.0
+    payload = json.dumps({"state": "speaking" if clamped > 0 else CURRENT_STATE, "amplitude": round(clamped, 3)})
+    for client in list(CONNECTED_CLIENTS):
+        try:
+            asyncio.run_coroutine_threadsafe(client.send(payload), SERVER_LOOP)
+        except Exception:
+            pass
+
+
 def update_ui_state(new_state, message=None):
     """
     Called by other modules (TTS, command listener) to update the UI.

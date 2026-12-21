@@ -23,13 +23,19 @@ def _accent(language: str):
 
 
 def _clean_code(raw: str) -> str:
-    """Strip markdown fences and return bare code."""
+    """Strip markdown fences (including c++/js/html) and return longest non-empty code block."""
+    if not raw:
+        return ""
     if "```" in raw:
-        match = re.search(r'```(?:\w+)?\s*\n?(.*?)\n?```', raw, re.DOTALL)
-        if match:
-            return match.group(1)
-        return raw.replace("```", "")
-    return raw
+        blocks = re.findall(r'```[^\n`]*\n(.*?)```', raw, re.DOTALL)
+        non_empty = [b.strip("\r\n") for b in blocks if b.strip()]
+        if non_empty:
+            return max(non_empty, key=len)
+        m_open = re.match(r'^```[^\n`]*\n(.*)$', raw.strip(), re.DOTALL)
+        if m_open:
+            return m_open.group(1).strip("\r\n")
+        return raw.replace("```", "").strip("\r\n")
+    return raw.strip("\r\n")
 
 
 def _latin(text: str) -> str:
@@ -77,8 +83,11 @@ class CodePDF(FPDF):
         self.set_xy(8, 17)
         self.set_font("helvetica", "", 7)
         self.set_text_color(140, 150, 170)
-        task_text = _latin(self.task[:110] + ("…" if len(self.task) > 110 else ""))
-        self.cell(160, 5, task_text)
+        task_clean = self.task[:110] + ("..." if len(self.task) > 110 else "")
+        latin_task = _latin(task_clean)
+        if latin_task.count("?") > max(3, len(latin_task) // 4):
+            latin_task = f"{self.language.upper()} Code Generation"
+        self.cell(160, 5, latin_task)
 
         self.ln(16)   # gap below header
 
@@ -113,8 +122,12 @@ def save_code_as_pdf(code_content: str, language: str = "python",
     """
     try:
         # ── 1. Extract pure code ─────────────────────────────────────────
-        code = _clean_code(code_content).strip()
+        code = _clean_code(code_content).replace("\r\n", "\n").replace("\t", "    ").strip("\n")
+        if len(re.sub(r'\s+', '', code)) < 5:
+            return "Sorry, I could not generate valid code for that request, sir."
         lines = code.split("\n")
+        safe_lang = re.sub(r'[^a-zA-Z0-9_-]', '', (language or "code").lower()) or "code"
+        language = safe_lang
 
         # ── 2. Output path ───────────────────────────────────────────────
         desktop   = os.path.join(os.path.expanduser("~"), "Desktop")

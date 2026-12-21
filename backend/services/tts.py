@@ -4,10 +4,11 @@ import os
 import time
 import pygame
 import asyncio
+import audioop
 import edge_tts
 import re
 from gtts import gTTS
-from services.ui_server import update_ui_state
+from services.ui_server import update_ui_state, broadcast_amplitude
 
 IS_SPEAKING = False
 STOP_REQUESTED = False
@@ -23,6 +24,49 @@ VOICES = {
 
 pygame.mixer.init()
 
+# ================= AUDIO ENVELOPE HELPER (REAL LIP-SYNC) =================
+def _extract_audio_envelope(audio_path: str, step_ms: int = 50) -> list[float]:
+    """
+    Decodes the generated MP3 via pygame.mixer.Sound and computes normalized RMS
+    loudness values every `step_ms` milliseconds for real audio-driven 3D lip-sync.
+    Zero extra packages required.
+    """
+    try:
+        mixer_info = pygame.mixer.get_init()
+        if not mixer_info:
+            return []
+        freq, fmt, channels = mixer_info
+        sample_width = abs(fmt) // 8
+        bytes_per_sec = freq * channels * sample_width
+        chunk_bytes = max(sample_width * channels, int(bytes_per_sec * (step_ms / 1000.0)))
+
+        snd = pygame.mixer.Sound(audio_path)
+        raw = snd.get_raw()
+        if not raw:
+            return []
+
+        rms_values = []
+        peak = 1
+        for i in range(0, len(raw), chunk_bytes):
+            chunk = raw[i:i + chunk_bytes]
+            if len(chunk) < sample_width * channels:
+                break
+            rms = audioop.rms(chunk, sample_width)
+            rms_values.append(rms)
+            if rms > peak:
+                peak = rms
+
+        # Normalize against peak loudness with mild noise gate so mouth closes in pauses
+        env = []
+        for rms in rms_values:
+            norm = rms / float(peak)
+            env.append(0.0 if norm < 0.08 else min(1.0, norm * 1.15))
+        return env
+    except Exception as e:
+        print(f"[TTS] Lip-sync envelope fallback: {e}")
+        return []
+
+
 # ================= STOP SPEAKING =================
 def stop_speaking():
     global STOP_REQUESTED, IS_SPEAKING, CURRENT_TEXT
@@ -34,6 +78,7 @@ def stop_speaking():
     except Exception:
         pass
     IS_SPEAKING = False # Reset immediately to allow new commands
+    broadcast_amplitude(0.0)
     update_ui_state("idle")
 
 # ================= ASYNC EDGE-TTS HELPER =================
@@ -132,18 +177,30 @@ def speak(text, lang="en"):
                 if STOP_REQUESTED:
                     return
 
-                # 4. PLAYBACK - Broadcast 'speaking' RIGHT when audio starts
+                # 4. PLAYBACK - Extract real RMS envelope & broadcast 'speaking' synced to audio
+                step_ms = 50
+                envelope = _extract_audio_envelope(audio_path, step_ms=step_ms)
                 pygame.mixer.music.load(audio_path)
                 if STOP_REQUESTED:
                     return
                 update_ui_state("speaking", message=text)
                 pygame.mixer.music.play()
+                last_idx = -1
 
                 while pygame.mixer.music.get_busy():
                     if STOP_REQUESTED:
                         pygame.mixer.music.stop()
                         break
-                    time.sleep(0.05)
+                    if envelope:
+                        pos_ms = pygame.mixer.music.get_pos()
+                        if pos_ms >= 0:
+                            idx = min(len(envelope) - 1, pos_ms // step_ms)
+                            if idx != last_idx:
+                                last_idx = idx
+                                broadcast_amplitude(envelope[idx])
+                    time.sleep(0.03)
+
+                broadcast_amplitude(0.0)
 
                 # Clear speaking flag right after audio ends so next single-word command works fast
                 IS_SPEAKING = False

@@ -34,12 +34,18 @@ def capture_and_describe(prompt="What is on my screen?"):
         
         if response.status_code == 200:
             description = response.json().get("response", "").strip()
-            return description
-        else:
-            return f"Error from Ollama: {response.status_code}"
+            return description or "I looked at your screen, but could not describe it clearly, sir."
+        if response.status_code == 404:
+            return "The Moondream vision model is not installed in Ollama yet, sir."
+        return "The local Ollama vision service returned an error right now, sir."
             
+    except requests.exceptions.ConnectionError:
+        return "Screen vision requires the local Ollama app with the Moondream model running on your PC, sir."
+    except requests.exceptions.Timeout:
+        return "Screen vision took too long to respond, sir."
     except Exception as e:
-        return f"Vision Error: {e}"
+        print(f"[Vision] Error: {e}")
+        return "I could not analyze your screen right now, sir."
         
     finally:
         # 4. Cleanup
