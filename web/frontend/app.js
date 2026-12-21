@@ -111,6 +111,40 @@ let latestCodeData = null;
 
 // Track tabs explicitly opened by Friday so only those can be closed safely
 let openedTabs = [];
+let contactSaveMode = false;
+
+// Private browser-local contacts store (never leaves user's browser storage permanently)
+const CONTACTS_STORAGE_KEY = 'friday_web_contacts_v1';
+
+function loadWebContacts() {
+  try {
+    const raw = localStorage.getItem(CONTACTS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveWebContact(name, phone) {
+  const cleanName = String(name || '').trim();
+  const cleanPhone = String(phone || '').replace(/\D/g, '');
+  if (!cleanName || cleanPhone.length < 10) return false;
+  const list = loadWebContacts();
+  const idx = list.findIndex((c) => String(c.name || '').toLowerCase() === cleanName.toLowerCase());
+  const entry = { name: cleanName, phone: cleanPhone };
+  if (idx >= 0) {
+    list[idx] = entry;
+  } else {
+    list.push(entry);
+  }
+  try {
+    localStorage.setItem(CONTACTS_STORAGE_KEY, JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 // ============================================================================
 // Initialization
@@ -759,7 +793,7 @@ function startListeningSession() {
   if (!recognition || !handsFreeMode || isSpeaking || currentState === 'thinking' || isListening || recognitionBusy) {
     return;
   }
-  const langMap = { en: 'en-US', te: 'te-IN', hi: 'hi-IN' };
+  const langMap = { en: contactSaveMode ? 'en-IN' : 'en-US', te: 'te-IN', hi: 'hi-IN' };
   recognition.lang = langMap[currentLanguage] || 'en-US';
   try {
     recognitionBusy = true;
@@ -1137,15 +1171,57 @@ function handleServerAction(action) {
     return;
   }
 
-  if (action.type !== 'open_url' || !action.url) return;
-  // Security: allow only http/https links
-  if (!/^https?:\/\//i.test(action.url)) return;
+  if (action.type === 'save_contact') {
+    contactSaveMode = false;
+    const ok = saveWebContact(action.name, action.phone);
+    addSessionLog('system', ok
+      ? `Saved contact "${action.name}" privately in this browser.`
+      : `Could not save contact "${action.name}".`);
+    const toast = document.getElementById('action-toast');
+    if (toast) toast.classList.add('hidden');
+    return;
+  }
 
   const toast = document.getElementById('action-toast');
   const titleEl = document.getElementById('action-toast-title');
   const descEl = document.getElementById('action-toast-desc');
   const linkEl = document.getElementById('action-link');
   const linkTextEl = document.getElementById('action-link-text');
+  const secLinkEl = document.getElementById('action-secondary-link');
+  const secTextEl = document.getElementById('action-secondary-text');
+
+  if (action.type === 'whatsapp_contact_done') {
+    contactSaveMode = false;
+    if (toast) toast.classList.add('hidden');
+    return;
+  }
+
+  if (action.type === 'whatsapp_contact_status') {
+    contactSaveMode = true;
+    if (toast) {
+      if (titleEl) titleEl.textContent = action.label || 'Saving Contact';
+      if (descEl) descEl.textContent = action.preview || '';
+      if (linkEl) linkEl.style.display = 'none';
+      if (secLinkEl) secLinkEl.style.display = 'none';
+      toast.classList.remove('hidden');
+    }
+    return;
+  }
+
+  if (action.type === 'whatsapp_draft_status') {
+    if (toast) {
+      if (titleEl) titleEl.textContent = action.label || 'WhatsApp Draft';
+      if (descEl) descEl.textContent = action.preview || "Speak your message and say 'send message' when done.";
+      if (linkEl) linkEl.style.display = 'none';
+      if (secLinkEl) secLinkEl.style.display = 'none';
+      toast.classList.remove('hidden');
+    }
+    return;
+  }
+
+  if (action.type !== 'open_url' || !action.url) return;
+  // Security: allow only http/https links
+  if (!/^https?:\/\//i.test(action.url)) return;
 
   let opened = false;
   if (action.auto_open) {
@@ -1153,17 +1229,41 @@ function handleServerAction(action) {
   }
 
   if (toast && linkEl) {
+    linkEl.style.display = 'inline-flex';
     if (titleEl) titleEl.textContent = action.label || 'Website Ready';
     if (descEl) {
-      descEl.textContent = opened
-        ? 'Opened in a new tab. You can also ask Friday to close it.'
-        : (action.auto_open
-          ? 'Browser blocked pop-up. Click below to open.'
-          : 'Click below to view in a new tab.');
+      if (action.desc) {
+        descEl.textContent = opened ? action.desc : `${action.desc} (Pop-up blocked — click below.)`;
+      } else {
+        descEl.textContent = opened
+          ? 'Opened in a new tab. You can also ask Friday to close it.'
+          : (action.auto_open
+            ? 'Browser blocked pop-up. Click below to open.'
+            : 'Click below to view in a new tab.');
+      }
     }
     linkEl.href = action.url;
     linkEl.dataset.label = action.label || 'Website';
     if (linkTextEl) linkTextEl.textContent = action.label || 'Open Link';
+
+    // Optional safe secondary link (tel:+... or whatsapp://send?phone=... or https://...)
+    const secUrl = String(action.secondary_url || '');
+    const isSafeSecondary = /^(https:\/\/|tel:\+?\d{7,15}$|whatsapp:\/\/send\?phone=\d+)/i.test(secUrl);
+    if (secLinkEl && secUrl && isSafeSecondary) {
+      secLinkEl.href = secUrl;
+      if (/^https:\/\//i.test(secUrl)) {
+        secLinkEl.target = '_blank';
+        secLinkEl.rel = 'noopener noreferrer';
+      } else {
+        secLinkEl.removeAttribute('target');
+        secLinkEl.removeAttribute('rel');
+      }
+      if (secTextEl) secTextEl.textContent = action.secondary_label || 'Open';
+      secLinkEl.style.display = 'inline-flex';
+    } else if (secLinkEl) {
+      secLinkEl.style.display = 'none';
+    }
+
     toast.classList.remove('hidden');
   }
 }
@@ -1231,7 +1331,8 @@ function handleUserQuery(text) {
       type: 'query',
       text: text,
       lang: currentLanguage,
-      open_tabs: getOpenTabSummaries()
+      open_tabs: getOpenTabSummaries(),
+      contacts: loadWebContacts()
     }));
   } else {
     updateState('offline');

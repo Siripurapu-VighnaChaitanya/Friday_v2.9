@@ -127,7 +127,7 @@
   </div>
 
   <div class="search-wrap">
-    <input type="text" id="cmdSearch" class="search-input" placeholder="Filter commands (e.g. youtube, weather, code, telugu, close)..." />
+    <input type="text" id="cmdSearch" class="search-input" placeholder="Filter commands (e.g. whatsapp, youtube, weather, code, telugu, close)..." />
     <div class="search-hint">Tip: Click a command to copy it, or press <strong>Test</strong> to run it inside your live Friday tab.</div>
   </div>
 </div>
@@ -136,6 +136,7 @@
   <a href="#quickstart">Quick Start</a>
   <a href="#recruiter">Project &amp; Chaitanya</a>
   <a href="#websites">Open &amp; Close Sites</a>
+  <a href="#whatsapp">WhatsApp</a>
   <a href="#internet">Weather, News &amp; Maps</a>
   <a href="#code">Code &amp; PDF</a>
   <a href="#identity">Identity, Time &amp; Chat</a>
@@ -308,6 +309,139 @@
   </div>
 </div>
 
+<!-- WHATSAPP -->
+<div class="section" id="whatsapp">
+  <div class="section-header">
+    <div class="section-icon green">💬</div>
+    <div><h2>WhatsApp Messaging &amp; Calling (Web Version)</h2><p>Save private contacts in your own browser, speak multi-line messages before opening WhatsApp, and jump straight to any chat or phone call</p></div>
+  </div>
+  <div class="commands-grid">
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label blue">Save Contact Step by Step (Private in Your Browser)</span><span class="cmd-desc">Start by saying "save contact number" or "save phone number" — Friday asks for the contact name first (single word or multiple words), then asks for the phone number, and saves it only inside your own browser</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">save contact number</span>
+          <span class="cmd-ex">save phone number</span>
+          <span class="cmd-ex">save contact <em>Mom</em> with number <em>9876543210</em></span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
+          <span class="cmd-ex">కాంటాక్ట్ నెంబర్ సేవ్ చేయి</span>
+          <span class="cmd-ex">ఫోన్ నెంబర్ సేవ్ చేయి</span>
+          <span class="cmd-ex">వాట్సాప్ కాంటాక్ట్ సేవ్ చేయి <em>రాహుల్</em> నెంబర్ <em>9876543210</em></span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
+          <span class="cmd-ex">कॉन्टैक्ट नंबर सेव करो</span>
+          <span class="cmd-ex">फोन नंबर सेव करो</span>
+          <span class="cmd-ex">नया नंबर सेव करो <em>राहुल</em> नंबर <em>9876543210</em></span>
+        </div></div>
+      </div>
+      <p class="sub-label" style="margin-top:18px;">Step 1 — Contact Name Control Commands (Single Word or Multiple Words)</p>
+      <div style="overflow-x:auto;">
+        <table class="tbl">
+          <thead><tr><th>Command</th><th>What It Does</th><th>Telugu / Hindi Examples</th></tr></thead>
+          <tbody>
+            <tr><td><span class="cmd-ex">read contact name</span></td><td>Reads back the contact name spoken so far.</td><td><code>కాంటాక్ట్ పేరు చదువు</code> &middot; <code>कॉन्टैक्ट नाम पढ़ो</code></td></tr>
+            <tr><td><span class="cmd-ex">undo contact name</span></td><td>Removes only the last word or phrase you spoke.</td><td><code>కాంటాక్ట్ పేరు అండూ</code> &middot; <code>कॉन्टैक्ट नाम अनडू</code></td></tr>
+            <tr><td><span class="cmd-ex">clear contact name</span></td><td>Clears the whole contact name so you can say it again.</td><td><code>కాంటాక్ట్ పేరు క్లియర్ చేయి</code> &middot; <code>कॉन्टैक्ट नाम साफ करो</code></td></tr>
+            <tr><td><span class="cmd-ex">cancel contact name</span></td><td>Stops saving the contact and returns to normal listening.</td><td><code>కాంటాక్ట్ పేరు క్యాన్సల్ చేయి</code> &middot; <code>कॉन्टैक्ट नाम कैंसिल करो</code></td></tr>
+            <tr><td><span class="cmd-ex">save contact name</span></td><td>Confirms the contact name and moves to Step 2 for the phone number.</td><td><code>కాంటాక్ట్ పేరు సేవ్ చేయి</code> &middot; <code>कॉन्टैक्ट नाम सेव करो</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sub-label" style="margin-top:18px;">Step 2 — Contact Number Control Commands (Speak All at Once or in Parts)</p>
+      <div style="overflow-x:auto;">
+        <table class="tbl">
+          <thead><tr><th>Command</th><th>What It Does</th><th>Telugu / Hindi Examples</th></tr></thead>
+          <tbody>
+            <tr><td><span class="cmd-ex">read contact number</span></td><td>Reads back the digits spoken so far and tells how many digits were heard.</td><td><code>కాంటాక్ట్ నెంబర్ చదువు</code> &middot; <code>कॉन्टैक्ट नंबर पढ़ो</code></td></tr>
+            <tr><td><span class="cmd-ex">undo contact number</span></td><td>Removes only the last group of digits you spoke.</td><td><code>కాంటాక్ట్ నెంబర్ అండూ</code> &middot; <code>कॉन्टैक्ट नंबर अनडू</code></td></tr>
+            <tr><td><span class="cmd-ex">clear contact number</span></td><td>Clears all digits so you can speak the number again.</td><td><code>కాంటాక్ట్ నెంబర్ క్లియర్ చేయి</code> &middot; <code>कॉन्टैक्ट नंबर साफ करो</code></td></tr>
+            <tr><td><span class="cmd-ex">cancel contact number</span></td><td>Stops saving the contact and returns to normal listening.</td><td><code>కాంటాక్ట్ నెంబర్ క్యాన్సల్ చేయి</code> &middot; <code>कॉन्टैक्ट नंबर कैंसिल करो</code></td></tr>
+            <tr><td><span class="cmd-ex">save contact number</span></td><td>Checks the number, saves it privately inside your own browser, and speaks a confirmation message.</td><td><code>కాంటాక్ట్ నెంబర్ సేవ్ చేయి</code> &middot; <code>कॉन्टैक्ट नंबर सेव करो</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note"><strong>Privacy &amp; Accuracy:</strong> Your contacts stay only on your own device in this browser — nothing is stored on the public server. During contact saving, Friday automatically uses Indian English speech recognition so single-word names like <em>"Chaitanya"</em> are recognized more accurately.</div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label green">Send WhatsApp Message Immediately (One-Shot)</span><span class="cmd-desc">Opens WhatsApp with your message already typed in — just check it and click Send (works with a saved name or a 10-digit number directly)</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">send whatsapp message to <em>Mom</em> saying <em>I will be late</em></span>
+          <span class="cmd-ex">send whatsapp message to <em>9876543210</em> saying <em>Hello!</em></span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex"><em>రాహుల్</em> కి వాట్సాప్ మెసేజ్ పంపు <em>నేను బయలుదేరాను</em> అని</span></div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex"><em>राहुल</em> को व्हाट्सएप संदेश भेजो <em>हेलो कैसे हो</em></span></div></div>
+      </div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label teal">Multi-Line Message Dictation (Listen Until Send)</span><span class="cmd-desc">Start a draft, speak as many lines as you want, review or fix them, and open WhatsApp only when you say "send message"</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">send a whatsapp message to <em>Mom</em></span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
+          <span class="cmd-ex"><em>రాహుల్</em> కి వాట్సాప్ మెసేజ్ పంపు</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
+          <span class="cmd-ex"><em>राहुल</em> को व्हाट्सएप मैसेज भेजो</span>
+        </div></div>
+      </div>
+      <p class="sub-label" style="margin-top:18px;">🗣️ Draft Control Commands (While Writing a Message)</p>
+      <div style="overflow-x:auto;">
+        <table class="tbl">
+          <thead><tr>
+            <th>Command</th>
+            <th>What It Does</th>
+            <th>Telugu / Hindi Examples</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="cmd-ex">read message</span></td>
+              <td>Reads back everything you spoke so far so you can double-check it.</td>
+              <td><code>మెసేజ్ చదువు</code> &middot; <code>मैसेज पढ़ो</code></td>
+            </tr>
+            <tr>
+              <td><span class="cmd-ex">undo message</span></td>
+              <td>Removes only the last sentence you spoke and keeps the earlier sentences.</td>
+              <td><code>అండు మెసేజ్</code> &middot; <code>अंडू मैसेज</code></td>
+            </tr>
+            <tr>
+              <td><span class="cmd-ex">clear message</span></td>
+              <td>Erases the whole draft message so you can speak a new message from the beginning.</td>
+              <td><code>మెసేజ్ క్లియర్ చేయి</code> &middot; <code>मैसेज क्लियर करो</code></td>
+            </tr>
+            <tr>
+              <td><span class="cmd-ex">cancel message</span></td>
+              <td>Cancels the WhatsApp message completely and goes back to normal listening.</td>
+              <td><code>మెసేజ్ క్యాన్సల్ చేయి</code> &middot; <code>मैसेज कैंसिल करो</code></td>
+            </tr>
+            <tr>
+              <td><span class="cmd-ex">send message</span></td>
+              <td>Opens WhatsApp with your finished message typed in — you just click Send (also shows a button to open the WhatsApp app directly).</td>
+              <td><code>మెసేజ్ పంపు</code> &middot; <code>मैसेज भेजो</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label purple">Voice Call, Video Call &amp; Reject Call</span><span class="cmd-desc">Opens the person's WhatsApp chat directly in one step, plus a normal phone call button for voice calls</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">call <em>Mom</em> on whatsapp</span>
+          <span class="cmd-ex">video call <em>Mom</em> on whatsapp</span>
+          <span class="cmd-ex">reject call</span>
+        </div></div>
+      </div>
+      <div class="note"><strong>Simple Difference Between Web and Desktop:</strong> A normal website is blocked by browsers from clicking buttons inside WhatsApp automatically. So in the <strong>Web version</strong>, Friday types your message and opens the person's chat for you, and you click Send or Call once (plus you get a direct Phone Call button for voice calls). In the <strong>Windows Desktop version</strong>, Friday can click Send, Voice Call, Video Call, and End/Reject Call completely automatically.</div>
+    </div>
+  </div>
+</div>
+
 <!-- INTERNET TOOLS -->
 <div class="section" id="internet">
   <div class="section-header">
@@ -445,7 +579,9 @@
         <tr><td>Close Website Tabs</td><td class="ok">✓ Friday-Opened Tabs</td><td class="ok">✓ Any Chrome Tab</td></tr>
         <tr><td>Code Generation + PDF Download</td><td class="ok">✓ In-Browser + Modal Viewer</td><td class="ok">✓ Desktop PDF</td></tr>
         <tr><td>Weather, News, Currency, Maps</td><td class="ok">✓ Live Cloud APIs</td><td class="ok">✓ Live Cloud APIs</td></tr>
-        <tr><td>Volume, WiFi, Bluetooth, Alarms, Apps, WhatsApp, Screen Vision</td><td class="no">Polite Web Notice</td><td class="ok">✓ Full OS Automation</td></tr>
+        <tr><td>WhatsApp Messaging &amp; Draft Commands (read, undo, clear, cancel, send)</td><td class="ok">✓ Types message for you + saves contacts privately in your browser</td><td class="ok">✓ Sends message automatically + saves contacts in Firebase</td></tr>
+        <tr><td>WhatsApp Voice Call, Video Call &amp; Reject/End Call</td><td class="no">Opens chat for 1-click call (+ Phone Call button for voice)</td><td class="ok">✓ Starts &amp; ends calls automatically</td></tr>
+        <tr><td>Volume, WiFi, Bluetooth, Alarms, Apps, Screen Vision</td><td class="no">Polite Web Notice</td><td class="ok">✓ Full OS Automation</td></tr>
       </tbody>
     </table>
   </div>

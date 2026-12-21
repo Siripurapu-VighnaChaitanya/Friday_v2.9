@@ -21,10 +21,30 @@
 - **Bi-directional WebSocket Bus**: Real-time state broadcasting (`idle`, `listening`, `thinking`, `speaking`) between Python backend and WebGL frontend.
 - **Security Passcode Gateway**: Voice-authenticated pin check requiring a specific passcode (`0010`) before granting system access.
 - **Offline System Controllers**:
-  - Alarms & Clock integration (Windows Clock automation with NLP time parsing).
+  - Alarms & Clock integration (Windows Clock automation with improved AM/PM & multilingual NLP parsing).
+- **WhatsApp Messaging & Calling (Desktop Version):**
+  - **Save or Update Contact (Two Ways):**
+    - **One-Shot Save:** Say `"save contact Mom with number 9876543210"`.
+    - **Step-by-Step Guided Save (Both Desktop & Web):** Say `"save contact number"` or `"save phone number"`.
+      - **Step 1 — Contact Name** (accepts single-word names like `"Chaitanya"` or multi-word names like `"Chaitanya school friend"`, with Indian English recognition turned on during contact saving for better accuracy): **`read contact name`**, **`undo contact name`**, **`clear contact name`**, **`cancel contact name`**, **`save contact name`**.
+      - **Step 2 — Contact Number** (speak digits all at once or in parts, including `"double nine"` / `"triple zero"`): **`read contact number`**, **`undo contact number`**, **`clear contact number`**, **`cancel contact number`**, **`save contact number`**.
+      - Automatically adds India country code `91` for 10-digit numbers, updates duplicates instead of creating copies, and speaks a confirmation message once saved.
+  - **One-Shot Send:** Say `"send whatsapp message to Mom saying I will be late"` to open the chat and send immediately.
+  - **Listen-Until-Send Dictation Mode:** Say `"send a whatsapp message to Mom"`, speak as many lines as you want, and control the draft with:
+    - **`read message`** — reads back everything you spoke so far before sending.
+    - **`undo message`** — removes only the last line you spoke.
+    - **`clear message`** — erases the whole draft and lets you start over.
+    - **`cancel message`** — cancels sending completely and returns to normal listening.
+    - **`send message`** — opens WhatsApp and sends the full message (can also be spoken at the end of a sentence).
+  - **Voice Call & Video Call:** Opens the person's chat and automatically clicks the real Voice Call or Video Call button inside WhatsApp Desktop (no blind screen-coordinate clicking).
+  - **Reject or End Call:** Checks all WhatsApp windows (including minimized or floating call popups), restores them if minimized, and clicks Decline or End Call automatically.
   - App launcher and system controllers (Volume, WiFi, Bluetooth, Hotspot).
   - Web browsing, Chrome tab cycling, currency conversion, maps, weather, and news.
   - Code generator that exports cleanly formatted syntax PDFs directly to Desktop.
+- **Web Cloud Edition (`web/`):** Zero-install browser experience (Vercel + Render) with the 3D lip-sync avatar, hands-free microphone, project & Chaitanya profile questions, open and close websites, live weather/news/currency/maps, downloadable Code PDFs, and browser-safe WhatsApp features:
+  - Private contacts saved only in your own browser (other visitors cannot see them).
+  - All draft controls (**`read message`**, **`undo message`**, **`clear message`**, **`cancel message`**, **`send message`**) plus one-shot messaging that opens WhatsApp with the message already typed in so you just click Send.
+  - Voice and video calls open the person's chat so you can tap Call in one click, plus a normal Phone Call button for voice calls. (Browsers block websites from clicking Send, Call, or Reject inside WhatsApp automatically — full automatic calling and rejecting work in the Windows Desktop version.)
 - **Real-Time Terminal Session Log**: Hacker-themed HUD stream showing live queries, responses, and timestamps.
 - **Instant Interrupt Controls**: Hard Stop (*"stop"*, *"shut up"*, *"ఆపు"*, *"रुको"*) and Soft Cancel (*"cancel"*, *"sorry"*, *"వద్దు"*, *"छोड़ो"*).
 
@@ -108,16 +128,27 @@ Friday_v2.9/
 │   ├── main.py                        # Orchestrator & PyWebview transparent host
 │   ├── requirements.txt               # Python package dependencies
 │   └── friday_commands.html           # Interactive visual command guide
-└── frontend/
-    ├── 2d_widget/                     # 2D Canvas Particle Sphere Overlay Widget
-    │   ├── index.html                 # Widget DOM host
-    │   ├── style.css                  # HUD animations & styling
-    │   ├── app.js                     # WebSocket receiver & typewriter animator
-    │   └── particle_engine.js         # Fibonacci sphere physics, waveforms & lasers
-    └── 3d_avatar/                     # Three.js 3D Holographic Avatar UI
-        ├── index.html                 # Main PyWebview application page
-        ├── style.css                  # Dark glassmorphic aesthetic & terminal HUD
-        └── app.js                     # WebGL rendering, blendshapes, lip-sync & log
+├── frontend/
+│   ├── 2d_widget/                     # 2D Canvas Particle Sphere Overlay Widget
+│   │   ├── index.html                 # Widget DOM host
+│   │   ├── style.css                  # HUD animations & styling
+│   │   ├── app.js                     # WebSocket receiver & typewriter animator
+│   │   └── particle_engine.js         # Fibonacci sphere physics, waveforms & lasers
+│   └── 3d_avatar/                     # Three.js 3D Holographic Avatar UI
+│       ├── index.html                 # Main PyWebview application page
+│       ├── style.css                  # Dark glassmorphic aesthetic & terminal HUD
+│       └── app.js                     # WebGL rendering, blendshapes, lip-sync & log
+└── web/                               # Cloud Web Edition (Vercel + Render)
+    ├── DEPLOYMENT_GUIDE.md            # Local run & cloud deploy guide
+    ├── backend/                       # FastAPI WebSocket backend (Render)
+    │   ├── main.py                    # /ws endpoint, rate limits & session state
+    │   ├── controllers/               # Browser, code, weather, news, currency, maps, whatsapp
+    │   ├── core/                      # web_mode_manager.py & groq_engine.py
+    │   └── services/                  # web_tts.py (Edge-TTS + gTTS fallback)
+    └── frontend/                      # Static 3D Web UI (Vercel)
+        ├── index.html                 # 3D avatar HUD, quick chips, code & action toasts
+        ├── app.js                     # Hands-free mic, lip-sync, tab tracker & localStorage contacts
+        └── friday_commands.html       # Interactive Web command guide & tester
 ```
 
 ---
@@ -272,7 +303,7 @@ flowchart TD
 
 | Controller | Source File | Description & Technical Implementation |
 | :--- | :--- | :--- |
-| **Alarm** | `alarm_controller.py` | Multi-lingual NLP time parser (EN, TE, HI numbers & AM/PM detection). Automates native Windows Clock (`ms-clock:`), maximizes window, navigates to Alarm tab `(80, 165)`, clicks `+`, writes time, saves with `Ctrl+S`, and exits via `Alt+F4`. |
+| **Alarm** | `alarm_controller.py` | Multi-lingual NLP time parser (EN, TE, HI numbers, no-space `7:30pm`, dot/colon-less times, TE/HI AM/PM transliterations). Automates native Windows Clock (`ms-clock:`) with discrete `p`/`a` key presses so AM/PM is set reliably. |
 | **App Launcher** | `app_controller.py` | Scans Windows Start Menu `.lnk` files on launch. Supports spoken aliases (*"vs code"* -> *"visual studio code"*) and multi-lingual names (*"వాట్సాప్"* -> *"whatsapp"*). Uses `difflib.get_close_matches` (cutoff 0.6) for fuzzy matching. Closes processes safely using PowerShell COM for Explorer and `taskkill` for Win32 apps with safety confirmation prompts. |
 | **Browser** | `browser_controller.py` | Manages Chrome web navigation. Maps 12+ top websites, supports custom domains, performs Google searches, and iterates through up to 20 Chrome tabs using `Ctrl+Tab` to locate and close specific website tabs with `Ctrl+W`. |
 | **Code PDF** | `code_controller.py` | Custom `FPDF2` engine formatting generated code into dark-mode syntax sheets. Features language accent banners (Python Blue, JS Yellow, Java Orange, C++ Steel Blue, HTML Red, PHP Purple), alternating line background fills, Courier line numbering, continuation wrap arrows, and desktop file export. |
@@ -283,7 +314,7 @@ flowchart TD
 | **System** | `system_controller.py` | Adjusts master Windows audio using Windows Core Audio API (`pycaw` & `comtypes`). Controls WiFi state via `netsh` interface queries (with confirmation for disabling), and opens Windows Bluetooth and Mobile Hotspot settings URIs. |
 | **Vision** | `vision_controller.py` | Screen inspection via `pyautogui.screenshot()`. Encodes the image to Base64 and sends it to a local Ollama instance running the `moondream` vision model at `http://localhost:11434/api/generate`. Deletes temporary files immediately. |
 | **Weather** | `weather_controller.py` | Fetches live weather conditions, city name, and Celsius temperatures from WeatherAPI.com. |
-| **WhatsApp** | `whatsapp_controller.py` | Connects to Firebase Firestore `contacts` collection. Automates WhatsApp Desktop via `whatsapp://send` deep-links, window maximization, and calculated header macro mouse clicks for voice/video calls (voice at `right - 140px`, video at `right - 95px`), plus call rejection via `Escape`. |
+| **WhatsApp** | `whatsapp_controller.py` | **Windows Desktop Version:** Saves/updates contacts in Firebase (with caching and automatic `+91` formatting for 10-digit numbers). Supports one-shot sending and listen-until-send multi-line dictation (`read message`, `undo message`, `clear message`, `cancel message`, `send message`). Safely locates the real WhatsApp Desktop window and clicks the real Send, Voice Call, Video Call, Decline, or End Call button (including restoring minimized or floating call windows). No hardcoded screen clicks or blind `Escape` key presses. **Web Version (`web/backend/controllers/whatsapp_controller.py`):** Saves contacts privately inside the user's browser, supports all 5 draft commands, opens WhatsApp with the message already typed in, and opens the chat (+ normal Phone Call button for voice) for 1-click calling. |
 
 ---
 
@@ -355,10 +386,17 @@ Friday's audio pipeline in `tts.py` provides natural neural speech with interrup
 | **Internet** | Top Headlines | *"technology news"*, *"sports news"* | *"క్రీడా వార్తలు"* | *"टेक्नोलॉजी न्यूज़"* |
 | **Internet** | Map Location | *"show Hyderabad on map"*, *"navigate to airport"* | *"మ్యాప్స్ లో చార్మినార్ చూపించు"* | *"नक्शे पर ताजमहल दिखाओ"* |
 | **Internet** | Currency Rates | *"convert 50 USD to INR"* | *"50 డాలర్లను రూపాయల్లోకి మార్చు"* | *"100 डॉलर को रुपये में बदलो"* |
-| **WhatsApp** | Save Contact | *"save contact Mom with number 9876543210"* | *"కాంటాక్ట్ సేవ్ చేయి చైతన్య నెంబర్..."* | *"नया नंबर सेव करो..."* |
-| **WhatsApp** | Send Message | *"send whatsapp message to Mom saying I'm home"* | *"చైతన్య కి వాట్సాప్ మెసేజ్ పంపు..."* | *"राहुल को व्हाट्सएप संदेश भेजो..."* |
-| **WhatsApp** | Voice / Video Call | *"call Mom on whatsapp"*, *"video call Mom"* | *"చైతన్య కి వాట్సాప్ కాల్ చేయి"* | *"राहुल को वीडियो कॉल करो"* |
-| **WhatsApp** | Decline Call | *"reject whatsapp call"*, *"hang up"* | *"వాట్సాప్ కాల్ కట్ చేయి"* | *"कॉल कट करो"* |
+| **WhatsApp** | Save Contact (Step-by-Step) | *"save contact number"* or *"save phone number"* → Step 1 Name (`read contact name`, `undo contact name`, `clear contact name`, `cancel contact name`, `save contact name`) → Step 2 Number (`read contact number`, `undo contact number`, `clear contact number`, `cancel contact number`, `save contact number`) | *"కాంటాక్ట్ నెంబర్ సేవ్ చేయి"* | *"कॉन्टैक्ट नंबर सेव करो"* |
+| **WhatsApp** | Save Contact (One-Shot) | *"save contact Mom with number 9876543210"* | *"కాంటాక్ట్ సేవ్ చేయి చైతన్య నెంబర్..."* | *"नया नंबर सेव करो..."* |
+| **WhatsApp** | Send Message Immediately | *"send whatsapp message to Mom saying I am home"* | *"చైతన్య కి వాట్సాప్ మెసేజ్ పంపు..."* | *"राहुल को व्हाट्सएप संदेश भेजो..."* |
+| **WhatsApp** | Start Multi-Line Draft | *"send a whatsapp message to Mom"* (Friday keeps listening until you say *"send message"*) | *"చైతన్య కి వాట్సాప్ మెసేజ్ పంపు"* | *"राहुल को व्हाट्सएप मैसेज भेजो"* |
+| **WhatsApp** | Read Draft Aloud | *"read message"* (reads back everything you spoke so far) | *"మెసేజ్ చదువు"* | *"मैसेज पढ़ो"* |
+| **WhatsApp** | Undo Last Line | *"undo message"* (removes only the last sentence you spoke) | *"మెసేజ్ అండూ"* / *"చివరి లైన్ తొలగించు"* | *"मैसेज अनडू"* / *"आखिरी लाइन हटाओ"* |
+| **WhatsApp** | Clear Entire Draft | *"clear message"* (erases the whole draft so you can start again) | *"మెసేజ్ క్లియర్ చేయి"* | *"मैसेज साफ करो"* |
+| **WhatsApp** | Cancel Message | *"cancel message"* (stops sending completely and returns to normal listening) | *"మెసేజ్ క్యాన్సల్ చేయి"* | *"मैसेज कैंसिल करो"* |
+| **WhatsApp** | Send Finished Draft | *"send message"* (sends on Desktop; opens WhatsApp pre-filled on Web) | *"మెసేజ్ పంపు"* | *"मैसेज भेजो"* |
+| **WhatsApp** | Voice Call / Video Call | *"call Mom on whatsapp"*, *"video call Mom on whatsapp"* *(Desktop calls automatically; Web opens the chat for 1-click calling plus a normal Phone Call button for voice)* | *"చైతన్య కి వాట్సాప్ కాల్ చేయి"* | *"राहुल को व्हाट्सएप वीडियो कॉल करो"* |
+| **WhatsApp** | Reject / End Call | *"reject call"*, *"end call"*, *"decline call"*, *"hang up"*, *"cancel call"*, *"disconnect"* *(Desktop ends automatically, even if minimized; Web explains browser limit)* | *"వాట్సాప్ కాల్ కట్ చేయి"* | *"कॉल कट करो"* |
 | **Vision** | Screen OCR / Vision | *"what is on my screen"*, *"describe my screen"* | *"నా స్క్రీన్ మీద ఏముంది"* | *"मेरी स्क्रीन पर क्या है"* |
 | **Coding** | Generate Code to PDF | *"write code for bubble sort"*, *"fibonacci in python"* | *"ఫిబొనాచీ సిరీస్ కోసం కోడ్ రాయి"* | *"फाइबोनैचि कोड लिखो"* |
 

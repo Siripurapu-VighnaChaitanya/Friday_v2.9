@@ -20,7 +20,9 @@ def listen_for_command(lang="en"):
       - Normal mode: Full listen window for any command
     """
     from services import tts
+    from core import offline_engine
     was_speaking = tts.IS_SPEAKING
+    contact_mode = bool(offline_engine.PENDING_WHATSAPP_CONTACT)
 
     with sr.Microphone() as source:
 
@@ -34,6 +36,11 @@ def listen_for_command(lang="en"):
             recognizer.energy_threshold = 300
             recognizer.pause_threshold = 0.3
             recognizer.non_speaking_duration = 0.15
+        elif contact_mode:
+            # Slightly more patient window so single-word names and digit chunks are not clipped
+            recognizer.energy_threshold = 190
+            recognizer.pause_threshold = 1.0
+            recognizer.non_speaking_duration = 0.5
         else:
             # BALANCED threshold: sensitive but not picking up ambient room audio
             recognizer.energy_threshold = 200
@@ -68,8 +75,9 @@ def listen_for_command(lang="en"):
         elif lang == "hi":
             text = recognizer.recognize_google(audio, language="hi-IN").lower()
         else:
-            # en-US has better accuracy than en-IN for general English
-            text = recognizer.recognize_google(audio, language="en-US").lower()
+            # Use en-IN during contact name/number dictation for better Indian single-word name accuracy
+            stt_locale = "en-IN" if contact_mode else "en-US"
+            text = recognizer.recognize_google(audio, language=stt_locale).lower()
 
         # Reject noise artifacts (less than 2 chars is not a real command)
         if not text or len(text.strip()) < 2:

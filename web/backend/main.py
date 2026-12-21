@@ -48,6 +48,10 @@ def health_check():
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
     chat_history: list[dict] = []
+    session_state: dict = {
+        "pending_whatsapp_msg": None,
+        "pending_whatsapp_contact": None,
+    }
     request_timestamps: list[float] = []
     last_query_time = 0.0
 
@@ -79,6 +83,8 @@ async def websocket_endpoint(websocket: WebSocket):
                 user_lang = "en"
             open_tabs_raw = data.get("open_tabs")
             open_tabs = open_tabs_raw if isinstance(open_tabs_raw, list) else []
+            contacts_raw = data.get("contacts")
+            contacts = contacts_raw if isinstance(contacts_raw, list) else []
 
             if not user_text:
                 continue
@@ -111,7 +117,15 @@ async def websocket_endpoint(websocket: WebSocket):
 
             # 2. Process query off the event loop so sync HTTP calls don't block other clients
             try:
-                result = await asyncio.to_thread(handle_web_query, user_text, chat_history, user_lang, open_tabs)
+                result = await asyncio.to_thread(
+                    handle_web_query,
+                    user_text,
+                    chat_history,
+                    user_lang,
+                    open_tabs,
+                    contacts,
+                    session_state,
+                )
             except Exception as e:
                 print(f"[WebSocket] Query handler error: {e}")
                 result = {"text": "Sorry sir, I encountered an unexpected issue processing that request.", "skip_history": True}

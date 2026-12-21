@@ -103,5 +103,6 @@ Push the commit, and Vercel will automatically redeploy in seconds!
 - **Microphone Interaction:** They can tap the glowing mic button and talk directly to Friday in English, Telugu, or Hindi.
 - **Voice Replies:** High-fidelity Microsoft Neural TTS plays naturally with animated lip-sync visemes.
 - **Instant Code PDF:** When they ask Friday to write code, a syntax-highlighted PDF is generated on the fly and downloaded directly to their browser!
+- **Browser-Safe WhatsApp Integration:** Private `localStorage` contacts, multi-line draft dictation (`send message`, `read message`, `undo message`, `clear message`, `cancel message`), pre-filled `wa.me` / `whatsapp://` message links, and direct chat + `tel:` dialer buttons for voice/video calls (with honest browser-security messaging compared to the Windows Desktop Edition's UI Automation auto-call/reject).
 - **Zero Installation:** Works across modern browsers on laptops, tablets, and smartphones.
 

@@ -91,7 +91,7 @@
 <body>
 
 <div class="hero">
-  <div class="hero-badge">🤖 Friday v2.7 &middot; Built by Chaitanya</div>
+  <div class="hero-badge">🤖 Friday v2.9 &middot; Built by Chaitanya</div>
   <h1>Friday Command Guide</h1>
   <p>Complete official voice command reference for English, Telugu, and Hindi.</p>
   <div class="lang-pills">
@@ -283,15 +283,16 @@
       <div class="cmd-card-header"><span class="cmd-label blue">Set Windows Alarm</span><span class="cmd-desc">Automatically automates the native Windows Clock app</span></div>
       <div class="cmd-rows">
         <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
-          <span class="cmd-ex">set alarm for <em>7:00 AM</em></span><span class="cmd-ex">wake me up at <em>6:30 AM</em></span><span class="cmd-ex">set an alarm at <em>9 PM</em></span>
+          <span class="cmd-ex">set alarm for <em>7:00 AM</em></span><span class="cmd-ex">wake me up at <em>6:30 PM</em></span><span class="cmd-ex">set an alarm at <em>7:30pm</em></span><span class="cmd-ex">set alarm for <em>9.15 pm</em></span>
         </div></div>
         <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
-          <span class="cmd-ex">అలారం పెట్టు <em>7</em> గంటలకు</span><span class="cmd-ex">ఉదయం <em>6:30</em> కి నన్ను లేపు</span><span class="cmd-ex">రాత్రి <em>9</em> గంటలకి అలారం పెట్టు</span>
+          <span class="cmd-ex">అలారం పెట్టు <em>7</em> గంటలకు</span><span class="cmd-ex">ఉదయం <em>6:30</em> కి నన్ను లేపు</span><span class="cmd-ex">రాత్రి <em>9</em> గంటలకి అలారం పెట్టు</span><span class="cmd-ex"><em>7:30 పిఎం</em> అలారం</span>
         </div></div>
         <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
-          <span class="cmd-ex">अलार्म लगाओ <em>7</em> बजे</span><span class="cmd-ex">सुबह <em>6:30</em> बजे जगाओ</span><span class="cmd-ex">रात <em>9</em> बजे अलार्म सेट करो</span>
+          <span class="cmd-ex">अलार्म लगाओ <em>7</em> बजे</span><span class="cmd-ex">सुबह <em>6:30</em> बजे जगाओ</span><span class="cmd-ex">रात <em>9</em> बजे अलार्म सेट करो</span><span class="cmd-ex"><em>7:30 पीएम</em> अलार्म</span>
         </div></div>
       </div>
+      <div class="note"><strong>AM/PM Reliability Update:</strong> Supports spoken times with or without spaces (<code>7:30pm</code>), dots (<code>7.30 pm</code>), and Telugu/Hindi AM/PM words, and sets AM or PM reliably inside the Windows Clock app.</div>
     </div>
   </div>
 </div>
@@ -517,30 +518,129 @@
 <div class="section" id="whatsapp">
   <div class="section-header">
     <div class="section-icon green">💬</div>
-    <div><h2>WhatsApp &amp; Contact Integration</h2><p>Store database contacts and place messaging calls automatically via Firebase</p></div>
+    <div><h2>WhatsApp Messaging, Calling &amp; Contact Integration</h2><p>Save contacts, speak multi-line messages safely before sending, start voice or video calls, and reject or end active calls on WhatsApp Desktop</p></div>
   </div>
   <div class="commands-grid">
     <div class="cmd-card">
-      <div class="cmd-card-header"><span class="cmd-label blue">Save Contact</span><span class="cmd-desc">Saves contact name and phone number to the Firebase database</span></div>
+      <div class="cmd-card-header"><span class="cmd-label blue">Save Contact Step by Step (Name, Then Phone Number)</span><span class="cmd-desc">Start with "save contact number" or "save phone number" — Friday asks for the contact name first (single word like "Chaitanya" or multiple words like "Chaitanya school friend"), then asks for the phone number, and saves it safely to Firebase</span></div>
       <div class="cmd-rows">
-        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">save contact <em>Mom</em> with number <em>9876543210</em></span></div></div>
-        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">వాట్సాప్ కాంటాక్ట్ సేవ్ చేయి <em>చైతన్య</em> నెంబర్ <em>9876543210</em></span></div></div>
-        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">नया नंबर सेव करो <em>राहुल</em> नंबर <em>9876543210</em></span></div></div>
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">save contact number</span>
+          <span class="cmd-ex">save phone number</span>
+          <span class="cmd-ex">save contact <em>Mom</em> with number <em>9876543210</em></span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
+          <span class="cmd-ex">కాంటాక్ట్ నెంబర్ సేవ్ చేయి</span>
+          <span class="cmd-ex">ఫోన్ నెంబర్ సేవ్ చేయి</span>
+          <span class="cmd-ex">వాట్సాప్ కాంటాక్ట్ సేవ్ చేయి <em>చైతన్య</em> నెంబర్ <em>9876543210</em></span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
+          <span class="cmd-ex">कॉन्टैक्ट नंबर सेव करो</span>
+          <span class="cmd-ex">फोन नंबर सेव करो</span>
+          <span class="cmd-ex">नया नंबर सेव करो <em>राहुल</em> नंबर <em>9876543210</em></span>
+        </div></div>
       </div>
+      <p class="sub-label" style="margin-top:18px;">Step 1 — Contact Name Control Commands (Single Word or Multiple Words)</p>
+      <div style="overflow-x:auto;">
+        <table class="tbl">
+          <thead><tr><th>Command</th><th>What It Does</th><th>Telugu / Hindi Examples</th></tr></thead>
+          <tbody>
+            <tr><td><span class="cmd-ex">read contact name</span></td><td>Reads back the contact name spoken so far so you can check spelling.</td><td><code>కాంటాక్ట్ పేరు చదువు</code> &middot; <code>कॉन्टैक्ट नाम पढ़ो</code></td></tr>
+            <tr><td><span class="cmd-ex">undo contact name</span></td><td>Removes only the last word or phrase you spoke for the contact name.</td><td><code>కాంటాక్ట్ పేరు అండూ</code> &middot; <code>कॉन्टैक्ट नाम अनडू</code></td></tr>
+            <tr><td><span class="cmd-ex">clear contact name</span></td><td>Clears the entire contact name so you can speak it again from scratch.</td><td><code>కాంటాక్ట్ పేరు క్లియర్ చేయి</code> &middot; <code>कॉन्टैक्ट नाम साफ करो</code></td></tr>
+            <tr><td><span class="cmd-ex">cancel contact name</span></td><td>Cancels saving the contact completely and returns to normal listening.</td><td><code>కాంటాక్ట్ పేరు క్యాన్సల్ చేయి</code> &middot; <code>कॉन्टैक्ट नाम कैंसिल करो</code></td></tr>
+            <tr><td><span class="cmd-ex">save contact name</span></td><td>Confirms the contact name (single word or multiple words) and moves to Step 2 to ask for the phone number.</td><td><code>కాంటాక్ట్ పేరు సేవ్ చేయి</code> &middot; <code>कॉन्टैक्ट नाम सेव करो</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="sub-label" style="margin-top:18px;">Step 2 — Contact Number Control Commands (Speak All at Once or in Parts)</p>
+      <div style="overflow-x:auto;">
+        <table class="tbl">
+          <thead><tr><th>Command</th><th>What It Does</th><th>Telugu / Hindi Examples</th></tr></thead>
+          <tbody>
+            <tr><td><span class="cmd-ex">read contact number</span></td><td>Reads back the digits spoken so far one by one and tells you how many digits were heard.</td><td><code>కాంటాక్ట్ నెంబర్ చదువు</code> &middot; <code>कॉन्टैक्ट नंबर पढ़ो</code></td></tr>
+            <tr><td><span class="cmd-ex">undo contact number</span></td><td>Removes only the last group of digits you spoke.</td><td><code>కాంటాక్ట్ నెంబర్ అండూ</code> &middot; <code>कॉन्टैक्ट नंबर अनडू</code></td></tr>
+            <tr><td><span class="cmd-ex">clear contact number</span></td><td>Erases all digits spoken so far so you can speak the phone number again.</td><td><code>కాంటాక్ట్ నెంబర్ క్లియర్ చేయి</code> &middot; <code>कॉन्टैक्ट नंबर साफ करो</code></td></tr>
+            <tr><td><span class="cmd-ex">cancel contact number</span></td><td>Cancels saving the contact completely and returns to normal listening.</td><td><code>కాంటాక్ట్ నెంబర్ క్యాన్సల్ చేయి</code> &middot; <code>कॉन्टैक्ट नंबर कैंसिल करो</code></td></tr>
+            <tr><td><span class="cmd-ex">save contact number</span></td><td>Validates the phone number (automatically adds country code 91 for 10 digits), saves or updates the contact in Firebase, and speaks a confirmation message.</td><td><code>కాంటాక్ట్ నెంబర్ సేవ్ చేయి</code> &middot; <code>कॉन्टैक्ट नंबर सेव करो</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note"><strong>Better Single-Word Name Recognition:</strong> While saving a contact, Friday automatically uses Indian English speech recognition with a more patient pause timer, so single-word names like <em>"Chaitanya"</em> or <em>"Amma"</em> are heard clearly alongside multi-word names like <em>"Chaitanya school friend"</em>. You can also speak numbers in parts or say words like <em>"double nine"</em> and <em>"triple zero"</em>.</div>
     </div>
+
     <div class="cmd-card">
-      <div class="cmd-card-header"><span class="cmd-label green">Send WhatsApp Text</span><span class="cmd-desc">Automatically routes chat and triggers text send</span></div>
+      <div class="cmd-card-header"><span class="cmd-label green">Send WhatsApp Message Immediately (One-Shot)</span><span class="cmd-desc">Opens the person's chat with your message filled in and clicks the Send button directly without entering draft mode</span></div>
       <div class="cmd-rows">
         <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">send whatsapp message to <em>Mom</em> saying <em>I will be late</em></span></div></div>
         <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex"><em>చైతన్య</em> కి వాట్సాప్ మెసేజ్ పంపు <em>నేను బయలుదేరాను</em> అని</span></div></div>
         <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex"><em>राहुल</em> को व्हाट्सएप संदेश भेजो <em>हेलो कैसे हो</em></span></div></div>
       </div>
     </div>
+
     <div class="cmd-card">
-      <div class="cmd-card-header"><span class="cmd-label teal">Place Voice/Video Call</span><span class="cmd-desc">Opens chat and uses header macro button coordinates to start a call</span></div>
+      <div class="cmd-card-header"><span class="cmd-label teal">Start Multi-Line Message Dictation (Listen Until Send)</span><span class="cmd-desc">Friday keeps listening and adding every sentence you speak to a draft — nothing is sent until you say "send message"</span></div>
       <div class="cmd-rows">
         <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
-          <span class="cmd-ex">call <em>Mom</em> on whatsapp</span><span class="cmd-ex">whatsapp video call to <em>Mom</em></span>
+          <span class="cmd-ex">send a whatsapp message to <em>Mom</em></span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
+          <span class="cmd-ex"><em>చైతన్య</em> కి వాట్సాప్ మెసేజ్ పంపు</span>
+        </div></div>
+        <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples">
+          <span class="cmd-ex"><em>राहुल</em> को व्हाट्सएप मैसेज भेजो</span>
+        </div></div>
+      </div>
+      <p class="sub-label" style="margin-top:18px;">🗣️ Draft Control Commands (Speak While Writing a Message)</p>
+      <div style="overflow-x:auto;">
+        <table class="tbl">
+          <thead><tr>
+            <th>Command</th>
+            <th>What It Does</th>
+            <th>English Examples</th>
+            <th>Telugu / Hindi Examples</th>
+          </tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="cmd-ex">read message</span></td>
+              <td>Reads back your full draft message out loud so you can check it before sending.</td>
+              <td><code>read message</code>, <code>read the message</code>, <code>read draft</code>, <code>repeat message</code>, <code>what did i say</code></td>
+              <td><code>మెసేజ్ చదువు</code> &middot; <code>मैसेज पढ़ो</code></td>
+            </tr>
+            <tr>
+              <td><span class="cmd-ex">undo message</span></td>
+              <td>Removes only the last sentence you spoke and keeps all earlier sentences in your draft.</td>
+              <td><code>undo message</code>, <code>undo last line</code>, <code>remove last line</code>, <code>delete last line</code></td>
+              <td><code>మెసేజ్ అండూ</code>, <code>చివరి లైన్ తొలగించు</code> &middot; <code>मैसेज अनडू</code>, <code>आखिरी लाइन हटाओ</code></td>
+            </tr>
+            <tr>
+              <td><span class="cmd-ex">clear message</span></td>
+              <td>Erases the entire message draft so you can start speaking a fresh message for the same person.</td>
+              <td><code>clear message</code>, <code>clear draft</code>, <code>delete message</code>, <code>reset message</code>, <code>start over</code></td>
+              <td><code>మెసేజ్ క్లియర్ చేయి</code>, <code>మళ్ళీ చెప్పు</code> &middot; <code>मैसेज साफ करो</code>, <code>फिर से शुरू</code></td>
+            </tr>
+            <tr>
+              <td><span class="cmd-ex">cancel message</span></td>
+              <td>Cancels sending the WhatsApp message completely, throws away the draft, and returns to normal listening.</td>
+              <td><code>cancel message</code>, <code>cancel draft</code>, <code>stop message</code>, <code>discard message</code>, <code>cancel whatsapp</code></td>
+              <td><code>మెసేజ్ క్యాన్సల్</code>, <code>మెసేజ్ రద్దు చేయి</code> &middot; <code>मैसेज कैंसिल</code>, <code>मैसेज रद्द करो</code></td>
+            </tr>
+            <tr>
+              <td><span class="cmd-ex">send message</span></td>
+              <td>Opens WhatsApp Desktop for that person, enters the complete draft, and clicks the Send button. Can also be said at the end of a sentence (for example, <em>"I am coming home send message"</em>).</td>
+              <td><code>send message</code>, <code>send the message</code>, <code>send this message</code>, <code>send my message</code>, <code>send it now</code></td>
+              <td><code>మెసేజ్ పంపు</code>, <code>మెసేజ్ పంపించు</code> &middot; <code>मैसेज भेजो</code>, <code>मैसेज भेज दो</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cmd-card">
+      <div class="cmd-card-header"><span class="cmd-label teal">Place Voice Call or Video Call</span><span class="cmd-desc">Opens the person's WhatsApp Desktop chat and automatically clicks the real Voice Call or Video Call button (no screen coordinates or blind clicking)</span></div>
+      <div class="cmd-rows">
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">call <em>Mom</em> on whatsapp</span><span class="cmd-ex">video call <em>Mom</em> on whatsapp</span>
         </div></div>
         <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples">
           <span class="cmd-ex"><em>చైతన్య</em> కి వాట్సాప్ కాల్ చేయి</span><span class="cmd-ex"><em>చైతన్య</em> కి వాట్సాప్ వీడియో కాల్ చేయి</span>
@@ -550,13 +650,17 @@
         </div></div>
       </div>
     </div>
+
     <div class="cmd-card">
-      <div class="cmd-card-header"><span class="cmd-label blue">Reject/Decline Incoming Call</span><span class="cmd-desc">Triggers Windows focus controls to cancel incoming ring UI</span></div>
+      <div class="cmd-card-header"><span class="cmd-label blue">Reject Incoming Call or End Active Call</span><span class="cmd-desc">Checks all WhatsApp windows — including floating call popups and minimized windows — brings the call window back up if minimized, and clicks Decline or End Call automatically</span></div>
       <div class="cmd-rows">
-        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples"><span class="cmd-ex">reject whatsapp call</span><span class="cmd-ex">decline call</span><span class="cmd-ex">hang up</span></div></div>
+        <div class="cmd-row"><span class="lang-tag en">EN</span><div class="cmd-examples">
+          <span class="cmd-ex">reject call</span><span class="cmd-ex">end call</span><span class="cmd-ex">decline call</span><span class="cmd-ex">hang up</span><span class="cmd-ex">cancel call</span><span class="cmd-ex">disconnect</span>
+        </div></div>
         <div class="cmd-row"><span class="lang-tag te">TE</span><div class="cmd-examples"><span class="cmd-ex">వాట్సాప్ కాల్ కట్ చేయి</span><span class="cmd-ex">రిజెక్ట్ కాల్</span></div></div>
         <div class="cmd-row"><span class="lang-tag hi">HI</span><div class="cmd-examples"><span class="cmd-ex">कॉल कट करो</span><span class="cmd-ex">व्हाट्सएप कॉल रिजेक्ट करो</span></div></div>
       </div>
+      <div class="note"><strong>Safety Improvements:</strong> Old screen-position clicks and blind <code>Escape</code> key presses were completely removed. Friday now verifies the real WhatsApp window before acting, reads the real button names (including <em>End voice call</em> and <em>End video call</em>), restores minimized call windows automatically, and ignores unrelated windows on your laptop.</div>
     </div>
   </div>
 </div>
@@ -640,6 +744,6 @@
 </div>
 
 </div><!-- /container -->
-<footer>Friday v2.7 &middot; Built by Chaitanya &middot; Powered by Groq llama-3.1-70b-versatile &middot; &copy; 2026</footer>
+<footer>Friday v2.9 &middot; Built by Chaitanya &middot; Powered by Groq Cloud (openai/gpt-oss-120b) &middot; &copy; 2026</footer>
 </body>
 </html>

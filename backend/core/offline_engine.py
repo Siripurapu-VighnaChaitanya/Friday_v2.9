@@ -18,6 +18,323 @@ from controllers.app_controller import open_app, close_app   # ✅ NEW IMPORT
 PENDING_CONFIRM = None
 PENDING_CODE_DATA = None
 PENDING_WHATSAPP_MSG = None  # {"name": str, "phone": str, "parts": list[str]}
+PENDING_WHATSAPP_CONTACT = None  # {"stage": "name"|"phone", "name_parts": list[str], "phone_parts": list[str]}
+
+# ================== WHATSAPP CONTACT SAVE HELPERS ==================
+_CONTACT_SAVE_TRIGGERS = {
+    "save contact number", "save the contact number", "save a contact number",
+    "save phone number", "save the phone number", "save a phone number",
+    "save contact", "save a contact", "save new contact", "save whatsapp contact",
+    "add contact number", "add the contact number", "add phone number", "add the phone number",
+    "add contact", "add a contact", "add new contact", "add whatsapp contact",
+    "create contact", "new contact",
+    "కాంటాక్ట్ నెంబర్ సేవ్ చేయి", "కాంటాక్ట్ నంబర్ సేవ్ చేయి", "ఫోన్ నెంబర్ సేవ్ చేయి",
+    "కాంటాక్ట్ సేవ్ చేయి", "వాట్సాప్ కాంటాక్ట్ సేవ్ చేయి", "కొత్త కాంటాక్ట్ సేవ్ చేయి",
+    "कॉन्टैक्ट नंबर सेव करो", "फोन नंबर सेव करो", "नया नंबर सेव करो",
+    "नया कॉन्टैक्ट सेव करो", "कॉन्टैक्ट सेव करो",
+}
+
+_NAME_SAVE_EXACT = {
+    "save contact name", "save the contact name", "save name", "confirm contact name",
+    "confirm name", "contact name done",
+    "కాంటాక్ట్ పేరు సేవ్ చేయి", "పేరు సేవ్ చేయి",
+    "कॉन्टैक्ट नाम सेव करो", "नाम सेव करो",
+}
+_NAME_SAVE_TRAILING_RE = re.compile(
+    r'\s+(?:save the contact name|save contact name|confirm contact name|save name|confirm name|కాంటాక్ట్ పేరు సేవ్ చేయి|పేరు సేవ్ చేయి|कॉन्टैक्ट नाम सेव करो|नाम सेव करो)$',
+    re.IGNORECASE,
+)
+_NAME_READ_WORDS = {
+    "read contact name", "read the contact name", "read name", "repeat contact name", "repeat name",
+    "కాంటాక్ట్ పేరు చదువు", "పేరు చదువు",
+    "कॉन्टैक्ट नाम पढ़ो", "नाम पढ़ो",
+}
+_NAME_UNDO_WORDS = {
+    "undo contact name", "undo the contact name", "undo name", "remove last word",
+    "delete last word", "undo last word",
+    "కాంటాక్ట్ పేరు అండూ", "పేరు అండూ", "చివరి పదం తొలగించు",
+    "कॉन्टैक्ट नाम अनडू", "नाम अनडू", "आखिरी शब्द हटाओ",
+}
+_NAME_CLEAR_WORDS = {
+    "clear contact name", "clear the contact name", "clear name", "reset contact name",
+    "reset name", "delete contact name",
+    "కాంటాక్ట్ పేరు క్లియర్ చేయి", "పేరు క్లియర్ చేయి",
+    "कॉन्टैक्ट नाम क्लियर करो", "कॉन्टैक्ट नाम साफ करो", "नाम साफ करो",
+}
+_NAME_CANCEL_WORDS = {
+    "cancel contact name", "cancel the contact name", "cancel contact", "cancel saving contact",
+    "cancel saving", "cancel name",
+    "కాంటాక్ట్ పేరు క్యాన్సల్ చేయి", "కాంటాక్ట్ క్యాన్సల్ చేయి", "కాంటాక్ట్ రద్దు చేయి",
+    "कॉन्टैक्ट नाम कैंसिल करो", "कॉन्टैक्ट कैंसिल करो", "कॉन्टैक्ट रद्द करो",
+}
+
+_NUM_SAVE_EXACT = {
+    "save contact number", "save the contact number", "save phone number", "save the phone number",
+    "save number", "confirm contact number", "confirm number", "contact number done",
+    "కాంటాక్ట్ నెంబర్ సేవ్ చేయి", "కాంటాక్ట్ నంబర్ సేవ్ చేయి", "ఫోన్ నెంబర్ సేవ్ చేయి", "నెంబర్ సేవ్ చేయి",
+    "कॉन्टैक्ट नंबर सेव करो", "फोन नंबर सेव करो", "नंबर सेव करो",
+}
+_NUM_SAVE_TRAILING_RE = re.compile(
+    r'\s+(?:save the contact number|save contact number|save the phone number|save phone number|confirm contact number|save number|confirm number|కాంటాక్ట్ నెంబర్ సేవ్ చేయి|కాంటాక్ట్ నంబర్ సేవ్ చేయి|ఫోన్ నెంబర్ సేవ్ చేయి|నెంబర్ సేవ్ చేయి|कॉन्टैक्ट नंबर सेव करो|फोन नंबर सेव करो|नंबर सेव करो)$',
+    re.IGNORECASE,
+)
+_NUM_READ_WORDS = {
+    "read contact number", "read the contact number", "read phone number", "read number",
+    "repeat contact number", "repeat number",
+    "కాంటాక్ట్ నెంబర్ చదువు", "కాంటాక్ట్ నంబర్ చదువు", "నెంబర్ చదువు",
+    "कॉन्टैक्ट नंबर पढ़ो", "फोन नंबर पढ़ो", "नंबर पढ़ो",
+}
+_NUM_UNDO_WORDS = {
+    "undo contact number", "undo the contact number", "undo phone number", "undo number",
+    "remove last digits", "delete last digits", "undo last digits",
+    "కాంటాక్ట్ నెంబర్ అండూ", "నెంబర్ అండూ",
+    "कॉन्टैक्ट नंबर अनडू", "नंबर अनडू",
+}
+_NUM_CLEAR_WORDS = {
+    "clear contact number", "clear the contact number", "clear phone number", "clear number",
+    "reset contact number", "reset number", "delete contact number",
+    "కాంటాక్ట్ నెంబర్ క్లియర్ చేయి", "నెంబర్ క్లియర్ చేయి",
+    "कॉन्टैक्ट नंबर क्लियर करो", "कॉन्टैक्ट नंबर साफ करो", "नंबर साफ करो",
+}
+_NUM_CANCEL_WORDS = {
+    "cancel contact number", "cancel the contact number", "cancel phone number", "cancel number",
+    "cancel contact", "cancel saving contact", "cancel saving",
+    "కాంటాక్ట్ నెంబర్ క్యాన్సల్ చేయి", "కాంటాక్ట్ క్యాన్సల్ చేయి", "నెంబర్ క్యాన్సల్ చేయి",
+    "कॉन्टैक्ट नंबर कैंसिल करो", "कॉन्टैक्ट कैंसिल करो", "नंबर कैंसिल करो",
+}
+
+_SPOKEN_DIGIT_MAP = {
+    "zero": "0", "oh": "0", "o": "0", "one": "1", "two": "2", "to": "2", "too": "2",
+    "three": "3", "four": "4", "for": "4", "five": "5", "six": "6", "seven": "7",
+    "eight": "8", "ate": "8", "nine": "9",
+    "సున్నా": "0", "ఒకటి": "1", "రెండు": "2", "మూడు": "3", "నాలుగు": "4",
+    "ఐదు": "5", "ఆరు": "6", "ఏడు": "7", "ఎనిమిది": "8", "తొమ్మిది": "9",
+    "शून्य": "0", "जीरो": "0", "एक": "1", "दो": "2", "तीन": "3", "चार": "4",
+    "पांच": "5", "पाँच": "5", "छह": "6", "छः": "6", "सात": "7", "आठ": "8", "नौ": "9",
+}
+
+
+def extract_spoken_digits(text: str) -> str:
+    """Converts spoken numbers/digits (including 'double 9', 'triple 0', EN/TE/HI digit words) into a digit string."""
+    tokens = re.findall(r'\d+|[a-zA-Z\u0c00-\u0c7f\u0900-\u097f]+', str(text or "").lower())
+    out: list[str] = []
+    repeat = 1
+    for tok in tokens:
+        if tok == "double":
+            repeat = 2
+            continue
+        if tok == "triple":
+            repeat = 3
+            continue
+        if tok.isdigit():
+            if repeat > 1 and len(tok) == 1:
+                out.append(tok * repeat)
+            else:
+                out.append(tok)
+            repeat = 1
+        elif tok in _SPOKEN_DIGIT_MAP:
+            out.append(_SPOKEN_DIGIT_MAP[tok] * repeat)
+            repeat = 1
+        else:
+            repeat = 1
+    return "".join(out)
+
+
+def _space_digits(digits: str) -> str:
+    return " ".join(str(digits or ""))
+
+
+def start_whatsapp_contact_flow(lang: str = "en") -> str:
+    """Starts the 2-step guided WhatsApp contact saving flow (Name -> Number)."""
+    global PENDING_WHATSAPP_CONTACT
+    PENDING_WHATSAPP_CONTACT = {
+        "stage": "name",
+        "name_parts": [],
+        "phone_parts": [],
+    }
+    prompt = {
+        "en": "Sure, sir. Please say the contact name — single word or multiple words — and say save contact name when you are done.",
+        "te": "సరే సార్. దయచేసి కాంటాక్ట్ పేరు చెప్పండి, ఒక పదం లేదా ఎక్కువ పదాలు చెప్పవచ్చు. పూర్తయ్యాక కాంటాక్ట్ పేరు సేవ్ చేయి అనండి.",
+        "hi": "ठीक है सर। कृपया कॉन्टैक्ट का नाम बोलें — एक शब्द या कई शब्द — और पूरा होने पर कॉन्टैक्ट नाम सेव करो कहें।",
+    }
+    return prompt.get(lang, prompt["en"])
+
+
+def _handle_whatsapp_contact_save(raw_query: str, lang: str) -> bool:
+    global PENDING_WHATSAPP_CONTACT
+    from services.ui_server import update_ui_state
+
+    draft = PENDING_WHATSAPP_CONTACT
+    if not draft:
+        return False
+
+    q_clean = raw_query.strip()
+    q_norm = re.sub(r'[.!?,]+$', '', q_clean.lower()).strip()
+    q_norm = re.sub(r'\s+', ' ', q_norm)
+
+    # ---------- STAGE 1: CONTACT NAME ----------
+    if draft["stage"] == "name":
+        if q_norm in _NAME_CANCEL_WORDS:
+            PENDING_WHATSAPP_CONTACT = None
+            msg_map = {
+                "en": "Contact saving cancelled, sir. I am listening again.",
+                "te": "కాంటాక్ట్ సేవ్ చేయడం రద్దు చేశాను సార్. మళ్ళీ వింటున్నాను.",
+                "hi": "कॉन्टैक्ट सेव करना रद्द कर दिया सर। मैं फिर से सुन रहा हूँ।",
+            }
+            speak(msg_map.get(lang, msg_map["en"]), lang)
+            return True
+
+        if q_norm in _NAME_CLEAR_WORDS:
+            draft["name_parts"] = []
+            msg_map = {
+                "en": "Contact name cleared, sir. Please say the contact name again.",
+                "te": "కాంటాక్ట్ పేరు క్లియర్ చేశాను సార్. మళ్ళీ పేరు చెప్పండి.",
+                "hi": "कॉन्टैक्ट नाम साफ कर दिया सर। कृपया नाम फिर से बोलें।",
+            }
+            speak(msg_map.get(lang, msg_map["en"]), lang)
+            return True
+
+        if q_norm in _NAME_UNDO_WORDS:
+            if draft["name_parts"]:
+                removed = draft["name_parts"].pop()
+                current = " ".join(draft["name_parts"]).strip()
+                if current:
+                    speak(f"Removed {removed}. Contact name is now {current}, sir.", lang)
+                else:
+                    speak(f"Removed {removed}. Contact name is now empty, sir.", lang)
+            else:
+                speak("Contact name is already empty, sir.", lang)
+            return True
+
+        if q_norm in _NAME_READ_WORDS:
+            current = " ".join(draft["name_parts"]).strip()
+            if current:
+                speak(f"The contact name so far is {current}, sir.", lang)
+            else:
+                speak("You have not spoken a contact name yet, sir.", lang)
+            return True
+
+        should_save_name = False
+        text_to_append = q_clean
+        if q_norm in _NAME_SAVE_EXACT:
+            should_save_name = True
+            text_to_append = ""
+        else:
+            m = _NAME_SAVE_TRAILING_RE.search(q_clean.rstrip(".!?"))
+            if m:
+                should_save_name = True
+                text_to_append = q_clean.rstrip(".!?")[:m.start()].strip()
+
+        if text_to_append:
+            # Strip filler like "name is ..." or "contact name ..." if spoken naturally
+            cleaned_part = re.sub(r'^(?:the\s+)?(?:contact\s+)?name\s+(?:is\s+)?', '', text_to_append, flags=re.IGNORECASE).strip(" ,.-")
+            if cleaned_part:
+                draft["name_parts"].append(cleaned_part)
+
+        if should_save_name:
+            full_name = " ".join(p for p in draft["name_parts"] if p).strip()
+            if not full_name:
+                speak("The contact name is empty, sir. Please speak the contact name first.", lang)
+                return True
+            draft["stage"] = "phone"
+            draft["name_parts"] = [full_name]
+            msg_map = {
+                "en": f"Contact name saved as {full_name}, sir. Now please say the phone number, and say save contact number when you are done.",
+                "te": f"కాంటాక్ట్ పేరు {full_name} గా సేవ్ చేశాను సార్. ఇప్పుడు ఫోన్ నెంబర్ చెప్పి, పూర్తయ్యాక కాంటాక్ట్ నెంబర్ సేవ్ చేయి అనండి.",
+                "hi": f"कॉन्टैक्ट नाम {full_name} सेव हो गया सर। अब फोन नंबर बोलें और पूरा होने पर कॉन्टैक्ट नंबर सेव करो कहें।",
+            }
+            speak(msg_map.get(lang, msg_map["en"]), lang)
+            return True
+
+        # Keep listening silently so single-word or multi-word names build cleanly
+        preview = " ".join(draft["name_parts"]).strip()
+        print(f"[Contact Name Draft] {preview}")
+        update_ui_state("listening", message=f"Contact name: {preview}  (say 'save contact name' when done)")
+        return True
+
+    # ---------- STAGE 2: CONTACT NUMBER ----------
+    if q_norm in _NUM_CANCEL_WORDS:
+        PENDING_WHATSAPP_CONTACT = None
+        msg_map = {
+            "en": "Contact saving cancelled, sir. I am listening again.",
+            "te": "కాంటాక్ట్ సేవ్ చేయడం రద్దు చేశాను సార్. మళ్ళీ వింటున్నాను.",
+            "hi": "कॉन्टैक्ट सेव करना रद्द कर दिया सर। मैं फिर से सुन रहा हूँ।",
+        }
+        speak(msg_map.get(lang, msg_map["en"]), lang)
+        return True
+
+    if q_norm in _NUM_CLEAR_WORDS:
+        draft["phone_parts"] = []
+        msg_map = {
+            "en": "Contact number cleared, sir. Please say the phone number again.",
+            "te": "కాంటాక్ట్ నెంబర్ క్లియర్ చేశాను సార్. మళ్ళీ ఫోన్ నెంబర్ చెప్పండి.",
+            "hi": "कॉन्टैक्ट नंबर साफ कर दिया सर। कृपया नंबर फिर से बोलें।",
+        }
+        speak(msg_map.get(lang, msg_map["en"]), lang)
+        return True
+
+    if q_norm in _NUM_UNDO_WORDS:
+        if draft["phone_parts"]:
+            draft["phone_parts"].pop()
+            current = "".join(draft["phone_parts"])
+            if current:
+                speak(f"Removed the last digits. The number so far is {_space_digits(current)}, sir.", lang)
+            else:
+                speak("Removed the last digits. The contact number is now empty, sir.", lang)
+        else:
+            speak("The contact number is already empty, sir.", lang)
+        return True
+
+    if q_norm in _NUM_READ_WORDS:
+        current = "".join(draft["phone_parts"])
+        if current:
+            speak(f"The contact number so far has {len(current)} digits: {_space_digits(current)}, sir.", lang)
+        else:
+            speak("You have not spoken any phone number yet, sir.", lang)
+        return True
+
+    should_save_num = False
+    chunk_text = q_clean
+    if q_norm in _NUM_SAVE_EXACT:
+        should_save_num = True
+        chunk_text = ""
+    else:
+        m = _NUM_SAVE_TRAILING_RE.search(q_clean.rstrip(".!?"))
+        if m:
+            should_save_num = True
+            chunk_text = q_clean.rstrip(".!?")[:m.start()].strip()
+
+    if chunk_text:
+        digits_chunk = extract_spoken_digits(chunk_text)
+        if digits_chunk:
+            draft["phone_parts"].append(digits_chunk)
+        else:
+            speak("I did not hear any digits in that, sir. Please speak the phone number.", lang)
+            return True
+
+    if should_save_num:
+        full_name = " ".join(draft["name_parts"]).strip()
+        all_digits = "".join(draft["phone_parts"])
+        from controllers.whatsapp_controller import normalize_phone, add_contact_to_db
+
+        norm_phone = normalize_phone(all_digits)
+        if not norm_phone:
+            speak(
+                f"I have {len(all_digits)} digits so far ({_space_digits(all_digits)}). Please speak a valid 10-digit or international number, or say clear contact number, sir.",
+                lang,
+            )
+            return True
+
+        PENDING_WHATSAPP_CONTACT = None
+        result = add_contact_to_db(full_name, norm_phone)
+        print(f"[WhatsApp Contact Save] {result}")
+        speak(result, lang)
+        return True
+
+    current = "".join(draft["phone_parts"])
+    print(f"[Contact Number Draft -> {draft['name_parts']}] {current}")
+    update_ui_state("listening", message=f"Number for {' '.join(draft['name_parts'])}: {current} ({len(current)} digits — say 'save contact number')")
+    return True
 
 # ================== WHATSAPP DICTATION HELPERS ==================
 _WA_SEND_EXACT = {
@@ -334,7 +651,7 @@ VOLUME_WORDS = (
 )
 
 def offline_response(query, lang="en"):
-    global PENDING_CONFIRM, PENDING_CODE_DATA, PENDING_WHATSAPP_MSG
+    global PENDING_CONFIRM, PENDING_CODE_DATA, PENDING_WHATSAPP_MSG, PENDING_WHATSAPP_CONTACT
     q = query.lower().strip()
     now = datetime.datetime.now()
 
@@ -343,14 +660,27 @@ def offline_response(query, lang="en"):
         PENDING_CONFIRM = None
         PENDING_CODE_DATA = None
         PENDING_WHATSAPP_MSG = None
+        PENDING_WHATSAPP_CONTACT = None
         return True
+
+    # ----- WHATSAPP GUIDED CONTACT SAVE ("name" -> "phone") -----
+    if PENDING_WHATSAPP_CONTACT:
+        return _handle_whatsapp_contact_save(query, lang)
 
     if is_cancel_command(q):
         stop_speaking()
         PENDING_CONFIRM = None
         PENDING_CODE_DATA = None
         PENDING_WHATSAPP_MSG = None
+        PENDING_WHATSAPP_CONTACT = None
         speak(msg("cancel", lang), lang)
+        return True
+
+    # ----- TRIGGER GUIDED CONTACT SAVE (when user says "save contact number" / "save phone number") -----
+    q_trigger = re.sub(r'[.!?,]+$', '', q).strip()
+    q_trigger = re.sub(r'\s+', ' ', q_trigger)
+    if q_trigger in _CONTACT_SAVE_TRIGGERS:
+        speak(start_whatsapp_contact_flow(lang), lang)
         return True
 
     # ----- WHATSAPP MULTI-TURN DICTATION ("listen until 'send'") -----

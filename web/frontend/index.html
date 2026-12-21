@@ -151,9 +151,14 @@
         <div class="action-toast-content">
           <h4 id="action-toast-title">Link Ready</h4>
           <p id="action-toast-desc">Click below to open in a new tab.</p>
-          <a id="action-link" class="btn-download" href="#" target="_blank" rel="noopener noreferrer">
-            <i class="fa-solid fa-globe"></i> <span id="action-link-text">Open Link</span>
-          </a>
+          <div class="toast-actions-row">
+            <a id="action-link" class="btn-download" href="#" target="_blank" rel="noopener noreferrer">
+              <i class="fa-solid fa-globe"></i> <span id="action-link-text">Open Link</span>
+            </a>
+            <a id="action-secondary-link" class="btn-secondary-action" href="#" style="display:none; text-decoration:none;">
+              <i class="fa-solid fa-phone"></i> <span id="action-secondary-text">Secondary</span>
+            </a>
+          </div>
         </div>
         <button id="action-close-btn" class="toast-close" title="Close">&times;</button>
       </div>
@@ -290,6 +295,10 @@
             <h4><i class="fa-solid fa-map-location-dot"></i> Maps &amp; Trilingual Voice</h4>
             <p>"Find Charminar on map" &middot; Switch EN / TE / HI anytime</p>
           </div>
+          <div class="guide-item">
+            <h4><i class="fa-brands fa-whatsapp"></i> WhatsApp Messaging (Browser-Safe)</h4>
+            <p>"Save contact Mom with number 9876543210", "Send WhatsApp message to Mom", "Call Mom on WhatsApp" (private localStorage contacts + pre-filled links)</p>
+          </div>
         </div>
       </div>
     </div>
@@ -323,6 +332,6 @@
   <!-- Scripts -->
   <script src="assets/facecap_data.js"></script>
   <script src="particle_engine.js"></script>
-  <script type="module" src="app.js?v=2.9.5"></script>
+  <script type="module" src="app.js?v=2.9.7"></script>
 </body>
 </html>

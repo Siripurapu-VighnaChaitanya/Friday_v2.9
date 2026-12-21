@@ -170,14 +170,19 @@ def handle_query(query, lang):
     elif "[WHATSAPP_REJECT]" in clean_answer:
         final_output = reject_call()
             
+    elif "[WHATSAPP_ADD_START]" in clean_answer:
+        from core.offline_engine import start_whatsapp_contact_flow
+        final_output = start_whatsapp_contact_flow(lang)
+
     elif "[WHATSAPP_ADD]" in clean_answer:
         tools_data = clean_answer.split("[WHATSAPP_ADD]", 1)[1].strip()
         parts = tools_data.split("|")
-        if len(parts) >= 2:
+        if len(parts) >= 2 and parts[0].strip() and parts[1].strip():
             from controllers.whatsapp_controller import add_contact_to_db
             final_output = add_contact_to_db(parts[0].strip(), parts[1].strip())
         else:
-            final_output = "I need both a contact name and a phone number to save a contact."
+            from core.offline_engine import start_whatsapp_contact_flow
+            final_output = start_whatsapp_contact_flow(lang)
             
     elif "[SYSTEM]" in clean_answer:
         final_output = get_system_status()
