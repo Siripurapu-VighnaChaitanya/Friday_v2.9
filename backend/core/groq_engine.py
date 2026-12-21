@@ -70,7 +70,17 @@ def qwen_response(query, lang="en"):
         # 1️⃣ BUILD MESSAGES
         
         # We append a hyper-strict language rule to the system prompt
-        language_rule = f"\n\nCRITICAL LANGUAGE RULE:\n- The user is speaking to you in {target_language}. You MUST respond natively in perfectly fluent {target_language}.\n- HOWEVER, if you decide to use ANY [TOOL_TAGS] (like [WEATHER] city), you MUST extract the arguments and provide the tag strictly in English! Example: If the user asks in Telugu 'London lo weather ela undi?', you must output: '[WEATHER] london\\nలండన్‌లో వాతావరణం...'"
+        script_rules = {
+            "en": "Respond strictly in clear, natural English only.",
+            "te": "Respond strictly in pure, natural Telugu script (తెలుగు) only. Do NOT write English sentences. Keep only tool tags on the first line in English if a tool is used.",
+            "hi": "Respond strictly in pure, natural Hindi Devanagari script (हिंदी) only. Do NOT write English sentences. Keep only tool tags on the first line in English if a tool is used.",
+        }
+        language_rule = (
+            f"\n\nCRITICAL LANGUAGE RULE:\n"
+            f"- The active session language is {target_language}.\n"
+            f"- {script_rules.get(lang, script_rules['en'])}\n"
+            f"- HOWEVER, if you decide to use ANY [TOOL_TAGS] (like [WEATHER] city), you MUST extract the arguments and provide the tag strictly in English on the FIRST line."
+        )
 
         messages = [
             {"role": "system", "content": f"{system_prompt}{language_rule}\nCurrent Time: {current_time}"},

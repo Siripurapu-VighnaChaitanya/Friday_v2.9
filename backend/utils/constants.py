@@ -66,35 +66,43 @@ STOP_WORDS = [
 # ================== CANCEL WORDS ==================
 # These trigger a soft "cancel + re-listen" rather than hard stop
 CANCEL_WORDS = [
-    "sorry",
-    "cancel",
+    # English - 2- and 3-word phrases for reliable recognition (no bare single-word "cancel")
+    "cancel command",
     "cancel that",
     "cancel it",
+    "cancel now",
+    "please cancel",
+    "okay cancel",
+    "ok cancel",
+    "friday cancel",
+    "cancel friday",
     "my mistake",
     "that's wrong",
     "ignore that",
     "forget it",
     "never mind",
     "nevermind",
-    "abort",
-    "dismiss",
     "no need",
+    "sorry friday",
+    "sorry cancel",
 
     # Telugu
-    "క్షమించండి",
-    "తప్పు",
-    "క్యాన్సల్",
-    "వద్దు",
-    "రద్దు",
+    "క్యాన్సల్ చేయి",
+    "రద్దు చేయి",
+    "వద్దు ఆపు",
+    "తప్పు అయింది",
+    "క్షమించండి సార్",
+    "అవసరం లేదు",
     "వదిలేయ్",
 
     # Hindi
-    "माफ करना",
-    "गलती",
-    "कैंसिल",
-    "छोड़ो",
+    "कैंसिल करो",
     "रद्द करो",
+    "माफ करना",
+    "छोड़ दो",
+    "गलती हो गई",
     "रहने दो",
+    "जरूरत नहीं",
 ]
 
 EXIT_WORDS = [
@@ -183,11 +191,12 @@ _INTERRUPT_STOP_PHRASES = (
 )
 
 _INTERRUPT_CANCEL_PHRASES = (
+    "cancel command", "cancel that", "cancel it", "cancel now", "please cancel",
+    "okay cancel", "ok cancel", "friday cancel", "cancel friday",
     "never mind", "nevermind", "ignore that", "forget it", "my mistake",
-    "that's wrong", "no need", "cancel that", "cancel it", "cancel",
-    "sorry", "abort", "dismiss",
-    "క్షమించండి", "క్యాన్సల్", "వద్దు", "రద్దు", "వదిలేయ్",
-    "माफ करना", "कैंसिल", "छोड़ो", "रद्द करो", "रहने दो",
+    "that's wrong", "no need", "sorry friday", "sorry cancel",
+    "క్యాన్సల్ చేయి", "రద్దు చేయి", "వద్దు ఆపు", "క్షమించండి సార్", "అవసరం లేదు",
+    "कैंसिल करो", "रद्द करो", "माफ करना", "छोड़ दो", "रहने दो",
 )
 
 _INTERRUPT_EXIT_PHRASES = (
@@ -219,10 +228,10 @@ def match_interrupt_command(text: str, current_spoken_text: str = "") -> str | N
     heard = text.lower().strip().rstrip('.!?,')
     spoken = (current_spoken_text or "").lower()
 
-    # Exact short commands always win immediately
-    if heard in ("stop", "stop stop", "stop stop stop", "shut up", "be quiet", "ఆపు", "ఆపండి", "रुको", "बस करो"):
+    # Exact multi-word interrupt commands always win immediately
+    if heard in ("stop speaking", "stop talking", "stop stop", "stop stop stop", "please stop", "shut up", "be quiet", "ఆపు ఆపు", "ఆపండి", "మాట్లాడటం ఆపు", "रुको रुको", "बोलना बंद करो", "बस करो"):
         return "stop"
-    if heard in ("cancel", "cancel cancel", "never mind", "nevermind", "క్యాన్సల్", "వద్దు", "कैंसिल", "छोड़ो"):
+    if heard in ("cancel command", "cancel that", "cancel it", "cancel now", "please cancel", "never mind", "nevermind", "క్యాన్సల్ చేయి", "రద్దు చేయి", "कैंसिल करो", "रद्द करो"):
         return "cancel"
 
     # Check if heard audio contains any interrupt phrase MORE times than Friday's own text

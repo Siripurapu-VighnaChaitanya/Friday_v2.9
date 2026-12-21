@@ -150,6 +150,8 @@ let fridayReconnectTimer = null;
 let fridayTypingTimer = null;
 let fridaySpeakingStartTime = 0;
 let fridayEstimatedSpeechDuration = 0;
+let fridayAudioAmplitude = 0;
+let fridayAmplitudeTimestamp = 0;
 
 // Clock to handle frame time differences
 const clock = new THREE.Clock();
@@ -832,17 +834,19 @@ function handleEyeMovement(delta) {
   // Map to ARKit morphs
   // Note: ARKit Left/Right is from the Avatar's perspective
 
-  // Left Eye (On OUR right side of the screen)
-  targetMorphInfluences['eyeLookOut_L'] = curEyeX > 0 ? curEyeX : 0; // Mouse Right -> Looks Out (Towards our right)
-  targetMorphInfluences['eyeLookIn_L'] = curEyeX < 0 ? -curEyeX : 0; // Mouse Left -> Looks In (Towards our left)
-  targetMorphInfluences['eyeLookUp_L'] = curEyeY > 0 ? curEyeY : 0;
-  targetMorphInfluences['eyeLookDown_L'] = curEyeY < 0 ? -curEyeY : 0;
+  // Left Eye (On OUR right side of the screen) — let the thinking expression hold its own gaze
+  if (fridayState !== 'thinking' && currentEmotion !== 'thinking') {
+    targetMorphInfluences['eyeLookOut_L'] = curEyeX > 0 ? curEyeX : 0; // Mouse Right -> Looks Out (Towards our right)
+    targetMorphInfluences['eyeLookIn_L'] = curEyeX < 0 ? -curEyeX : 0; // Mouse Left -> Looks In (Towards our left)
+    targetMorphInfluences['eyeLookUp_L'] = curEyeY > 0 ? curEyeY : 0;
+    targetMorphInfluences['eyeLookDown_L'] = curEyeY < 0 ? -curEyeY : 0;
 
-  // Right Eye (On OUR left side of the screen)
-  targetMorphInfluences['eyeLookIn_R'] = curEyeX > 0 ? curEyeX : 0; // Mouse Right -> Looks In (Towards our right)
-  targetMorphInfluences['eyeLookOut_R'] = curEyeX < 0 ? -curEyeX : 0; // Mouse Left -> Looks Out (Towards our left)
-  targetMorphInfluences['eyeLookUp_R'] = curEyeY > 0 ? curEyeY : 0;
-  targetMorphInfluences['eyeLookDown_R'] = curEyeY < 0 ? -curEyeY : 0;
+    // Right Eye (On OUR left side of the screen)
+    targetMorphInfluences['eyeLookIn_R'] = curEyeX > 0 ? curEyeX : 0; // Mouse Right -> Looks In (Towards our right)
+    targetMorphInfluences['eyeLookOut_R'] = curEyeX < 0 ? -curEyeX : 0; // Mouse Left -> Looks Out (Towards our left)
+    targetMorphInfluences['eyeLookUp_R'] = curEyeY > 0 ? curEyeY : 0;
+    targetMorphInfluences['eyeLookDown_R'] = curEyeY < 0 ? -curEyeY : 0;
+  }
 }
 
 /**
@@ -1194,6 +1198,14 @@ function initFridayWebSocket() {
     fridayWs.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data);
+        if (typeof data.amplitude === 'number') {
+          fridayAudioAmplitude = Math.max(0, Math.min(1, data.amplitude));
+          fridayAmplitudeTimestamp = performance.now();
+          if (data.state) {
+            fridayState = data.state;
+          }
+          return;
+        }
         const newState = data.state;
         const msgText = data.text;
 
@@ -1303,9 +1315,11 @@ function handleFridayStateChange(newState, msgText) {
   const previousState = fridayState;
   fridayState = newState;
 
-  // State-specific UI and avatar behavior
+  // State-specific UI and avatar behavior — keep clean 'thinking' expression + real lip-sync only
   switch (newState) {
     case 'idle':
+      fridayAudioAmplitude = 0;
+      applyEmotion('neutral');
       updateFridayUI('idle', 'Awaiting command.');
       // Hide speech overlay after a delay
       setTimeout(() => {
@@ -1316,10 +1330,14 @@ function handleFridayStateChange(newState, msgText) {
       break;
 
     case 'listening':
+      fridayAudioAmplitude = 0;
+      applyEmotion('neutral');
       updateFridayUI('listening', 'Listening...');
       break;
 
     case 'thinking':
+      fridayAudioAmplitude = 0;
+      applyEmotion('thinking');
       updateFridayUI('thinking', 'Processing...');
       // Log user query when we move to thinking (msgText carries the user query)
       if (msgText) {
@@ -1328,11 +1346,13 @@ function handleFridayStateChange(newState, msgText) {
       break;
 
     case 'speaking':
+      applyEmotion('neutral');
       updateFridayUI('speaking', 'Speaking...');
       fridaySpeakingStartTime = performance.now() / 1000;
+      fridayAudioAmplitude = 0;
       if (msgText) {
         showFridaySpeechOverlay(msgText);
-        // Estimate how long the audio will play: ~0.06s per character + 0.3s padding
+        // Estimate how long the audio will play: ~0.06s per character + 0.3s padding (fallback only)
         fridayEstimatedSpeechDuration = (msgText.length * 0.06) + 0.3;
         // Log Friday's spoken response to the session terminal
         addSessionLog('friday', msgText);
@@ -1424,17 +1444,41 @@ function hideFridaySpeechOverlay() {
 function processFridayLipSync(elapsedTime) {
   if (manualSliderOverrides.has('jawOpen')) return;
 
-  // Time since speaking started
   const speakTime = performance.now() / 1000 - fridaySpeakingStartTime;
+  const ageMs = performance.now() - fridayAmplitudeTimestamp;
 
-  // Calculate fader to slowly stop mouth movement if we exceed the estimated audio duration.
-  // This handles the fact that the backend keeps state in "speaking" 1.2s after audio finishes.
-  let fader = 1.0;
-  if (speakTime > fridayEstimatedSpeechDuration) {
-    fader = Math.max(0, 1.0 - (speakTime - fridayEstimatedSpeechDuration) * 3.0); // Fade out quickly
+  // Prefer REAL audio RMS amplitude streamed from Python tts.py (synced to pygame.mixer.music.get_pos())
+  if (fridayAmplitudeTimestamp > 0 && ageMs < 450) {
+    const amp = fridayAudioAmplitude;
+    if (amp <= 0.02) {
+      targetMorphInfluences['jawOpen'] = 0;
+      targetMorphInfluences['mouthFunnel'] = 0;
+      targetMorphInfluences['mouthPucker'] = 0;
+      targetMorphInfluences['mouthStretch_L'] = 0;
+      targetMorphInfluences['mouthStretch_R'] = 0;
+      targetMorphInfluences['mouthShrugUpper'] = 0;
+      targetMorphInfluences['mouthLowerDown_L'] = 0;
+      targetMorphInfluences['mouthLowerDown_R'] = 0;
+      return;
+    }
+
+    const jawValue = Math.min(0.72, amp * 0.72);
+    targetMorphInfluences['jawOpen'] = jawValue;
+    targetMorphInfluences['mouthFunnel'] = amp * (0.12 + Math.max(0, Math.sin(speakTime * 11.0)) * 0.12);
+    targetMorphInfluences['mouthPucker'] = amp * Math.max(0, Math.cos(speakTime * 9.5)) * 0.14;
+    targetMorphInfluences['mouthStretch_L'] = amp * Math.max(0, Math.sin(speakTime * 7.5)) * 0.1;
+    targetMorphInfluences['mouthStretch_R'] = amp * Math.max(0, Math.sin(speakTime * 7.5)) * 0.1;
+    targetMorphInfluences['mouthShrugUpper'] = amp * 0.06;
+    targetMorphInfluences['mouthLowerDown_L'] = jawValue * 0.34;
+    targetMorphInfluences['mouthLowerDown_R'] = jawValue * 0.34;
+    return;
   }
 
-  // If fader is basically 0, force close the mouth
+  // Fallback gentle wave only if no amplitude packet arrived yet
+  let fader = 1.0;
+  if (speakTime > fridayEstimatedSpeechDuration) {
+    fader = Math.max(0, 1.0 - (speakTime - fridayEstimatedSpeechDuration) * 3.0);
+  }
   if (fader <= 0.01) {
     targetMorphInfluences['jawOpen'] = 0;
     targetMorphInfluences['mouthFunnel'] = 0;
@@ -1449,34 +1493,10 @@ function processFridayLipSync(elapsedTime) {
     return;
   }
 
-  // Layer 1: Primary jaw open/close rhythm (syllable-level)
-  const jaw1 = Math.sin(speakTime * 12.0) * 0.3;
-  const jaw2 = Math.sin(speakTime * 7.5 + 0.7) * 0.2;
-  const jaw3 = Math.cos(speakTime * 18.0) * 0.1;
-
-  // Combine and clamp to 0-0.6 range (natural jaw range)
-  const jawValue = Math.max(0, Math.min(0.6, (jaw1 + jaw2 + jaw3 + 0.25)));
-
+  const jawValue = Math.max(0, Math.min(0.45, (Math.sin(speakTime * 11.0) * 0.22 + 0.2)));
   targetMorphInfluences['jawOpen'] = jawValue * fader;
-
-  // Layer 2: Mouth shape variation (simulates different phonemes)
-  // These vary at different rates to create organic-looking speech
-  const funnel = Math.max(0, Math.sin(speakTime * 9.0 + 1.2) * 0.2);
-  const pucker = Math.max(0, Math.cos(speakTime * 11.0 + 0.5) * 0.15);
-  const smileL = Math.max(0, Math.sin(speakTime * 5.0 + 2.0) * 0.12);
-  const smileR = Math.max(0, Math.sin(speakTime * 5.0 + 2.0) * 0.12);
-  const stretch = Math.max(0, Math.cos(speakTime * 8.0 + 3.0) * 0.1);
-  const shrugUpper = Math.max(0, Math.sin(speakTime * 6.5) * 0.08);
-
-  targetMorphInfluences['mouthFunnel'] = funnel * fader;
-  targetMorphInfluences['mouthPucker'] = pucker * fader;
-  targetMorphInfluences['mouthSmile_L'] = smileL * fader;
-  targetMorphInfluences['mouthSmile_R'] = smileR * fader;
-  targetMorphInfluences['mouthStretch_L'] = stretch * fader;
-  targetMorphInfluences['mouthStretch_R'] = stretch * fader;
-  targetMorphInfluences['mouthShrugUpper'] = shrugUpper * fader;
-
-  // Layer 3: Subtle tongue and lower lip movement
-  targetMorphInfluences['mouthLowerDown_L'] = jawValue * 0.3 * fader;
-  targetMorphInfluences['mouthLowerDown_R'] = jawValue * 0.3 * fader;
+  targetMorphInfluences['mouthFunnel'] = Math.max(0, Math.sin(speakTime * 8.5) * 0.14) * fader;
+  targetMorphInfluences['mouthPucker'] = Math.max(0, Math.cos(speakTime * 10.0) * 0.12) * fader;
+  targetMorphInfluences['mouthLowerDown_L'] = jawValue * 0.25 * fader;
+  targetMorphInfluences['mouthLowerDown_R'] = jawValue * 0.25 * fader;
 }

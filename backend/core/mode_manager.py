@@ -62,7 +62,12 @@ def handle_query(query, lang):
     english_answer = qwen_response(english_query, lang=lang)
 
     if not english_answer:
-        speak("Sorry, I could not find an answer.", lang)
+        no_ans = {
+            "en": "Sorry, I could not find an answer, sir.",
+            "te": "క్షమించండి సార్, దానికి సమాధానం దొరకలేదు.",
+            "hi": "माफ करना सर, मुझे इसका उत्तर नहीं मिल पाया।",
+        }
+        speak(no_ans.get(lang, no_ans["en"]), lang)
         return
 
     # 4️⃣ AGENTIC TOOL HANDLING
@@ -110,6 +115,7 @@ def handle_query(query, lang):
             return # EXIT EARLY - Code is handled
     
     final_output = english_answer # Continue for other tools
+    already_localized = False
     
     # 4. TOOL HANDLING
     clean_answer = english_answer.split("\n")[0].strip() # Look at the first line for the tool tag
@@ -139,12 +145,19 @@ def handle_query(query, lang):
         final_output = convert_currency(q)
             
     elif "[REMINDER]" in clean_answer:
-        final_output = "The reminder feature has been disabled."
+        rem_msg = {
+            "en": "The reminder feature has been disabled, sir.",
+            "te": "రిమైండర్ ఫీచర్ ప్రస్తుతం ఆఫ్ చేయబడింది సార్.",
+            "hi": "रिमाइंडर फ़ीचर अभी बंद किया गया है सर।",
+        }
+        final_output = rem_msg.get(lang, rem_msg["en"])
+        already_localized = True
 
     elif "[WHATSAPP_DRAFT]" in clean_answer:
         name = clean_answer.split("[WHATSAPP_DRAFT]", 1)[1].strip()
         from core.offline_engine import start_whatsapp_dictation
         final_output = start_whatsapp_dictation(name, lang)
+        already_localized = True
 
     elif "[WHATSAPP_CHAT]" in clean_answer:
         # Extract everything after the tag on the SAME line
@@ -156,8 +169,15 @@ def handle_query(query, lang):
             # No message body supplied yet -> enter listen-until-'send' dictation mode
             from core.offline_engine import start_whatsapp_dictation
             final_output = start_whatsapp_dictation(parts[0].strip(), lang)
+            already_localized = True
         else:
-            final_output = "I need both a contact name and a message to send a WhatsApp."
+            need_msg = {
+                "en": "I need both a contact name and a message to send a WhatsApp, sir.",
+                "te": "వాట్సాప్ పంపడానికి కాంటాక్ట్ పేరు మరియు మెసేజ్ రెండూ కావాలి సార్.",
+                "hi": "व्हाट्सएप भेजने के लिए कॉन्टैक्ट नाम और मैसेज दोनों चाहिए सर।",
+            }
+            final_output = need_msg.get(lang, need_msg["en"])
+            already_localized = True
             
     elif "[WHATSAPP_CALL]" in clean_answer:
         name = clean_answer.split("[WHATSAPP_CALL]", 1)[1].strip()
@@ -173,6 +193,7 @@ def handle_query(query, lang):
     elif "[WHATSAPP_ADD_START]" in clean_answer:
         from core.offline_engine import start_whatsapp_contact_flow
         final_output = start_whatsapp_contact_flow(lang)
+        already_localized = True
 
     elif "[WHATSAPP_ADD]" in clean_answer:
         tools_data = clean_answer.split("[WHATSAPP_ADD]", 1)[1].strip()
@@ -183,6 +204,7 @@ def handle_query(query, lang):
         else:
             from core.offline_engine import start_whatsapp_contact_flow
             final_output = start_whatsapp_contact_flow(lang)
+            already_localized = True
             
     elif "[SYSTEM]" in clean_answer:
         final_output = get_system_status()
@@ -198,11 +220,9 @@ def handle_query(query, lang):
     elif "clipboard" in english_answer.lower():
         final_output = read_clipboard()
 
-    # 5️⃣ TRANSLATE TOOL TEXT IF NEEDED 
-    # If final_output matches english_answer, it means no tool intercepted it and it is pure Groq Native speech. 
-    # Do NOT translate it (because Groq already perfectly translated it!).
-    # Also do NOT re-translate dictation prompts which are already localized by start_whatsapp_dictation().
-    if lang in ("te", "hi") and final_output != english_answer and "[WHATSAPP_DRAFT]" not in clean_answer:
+    # 5️⃣ TRANSLATE TOOL TEXT IF NEEDED
+    # Never re-translate pure Groq native speech OR already-localized prompts.
+    if lang in ("te", "hi") and final_output != english_answer and not already_localized:
         final_answer = from_english(final_output, lang)
     else:
         final_answer = final_output
