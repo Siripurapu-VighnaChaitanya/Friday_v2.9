@@ -109,8 +109,8 @@ let audioTimeDomainData = null;
 let latestPdfData = null;
 let latestCodeData = null;
 
-// 5-Second Rotating Desktop Edition Suggestions
-const DESKTOP_SUGGESTION_INTERVAL_MS = 5000;
+// 5-Second Rotating Left-HUD Notifications (Desktop Tips + Visitor Test Prompts)
+const HUD_TICKER_INTERVAL_MS = 5000;
 const DESKTOP_SUGGESTIONS = [
   'Try Desktop Edition for automatic WhatsApp messages & calls!',
   'Switch to Desktop v2.9 to open & close Windows apps hands-free.',
@@ -119,9 +119,16 @@ const DESKTOP_SUGGESTIONS = [
   'Enjoy the "Hello Friday" wake word & PIN lock — try Desktop v2.9!',
   'Access full OS features in EN, TE & HI with Friday Desktop on GitHub!'
 ];
-let desktopSuggestionTimer = null;
-let desktopSuggestionSwapTimer = null;
-let desktopSuggestionIndex = 0;
+const SAMPLE_PROMPTS = [
+  { query: 'Explain how Friday v2.9 works', display: 'Ask: "Explain how Friday v2.9 works"' },
+  { query: 'Tell me about Chaitanya and his skills', display: 'Ask: "Tell me about Chaitanya and his skills"' },
+  { query: "Open Chaitanya's portfolio", display: 'Try: "Open Chaitanya\'s portfolio"' },
+  { query: 'Open YouTube', display: 'Try: "Open YouTube" or "Close YouTube"' },
+  { query: 'Weather in Hyderabad', display: 'Try: "Weather in Hyderabad"' },
+  { query: 'Write Python code for binary search', display: 'Try: "Write Python code for binary search"' },
+  { query: 'Technology news headlines', display: 'Try: "Technology news headlines"' },
+  { query: 'Convert 100 USD to INR', display: 'Try: "Convert 100 USD to INR"' }
+];
 
 // Track tabs explicitly opened by Friday so only those can be closed safely
 let openedTabs = [];
@@ -1354,53 +1361,85 @@ function handleUserQuery(text) {
   }
 }
 
-function initDesktopSuggestionTicker() {
-  const container = document.getElementById('canvas-container');
-  const banner = document.getElementById('desktop-suggestion-banner');
-  const textEl = document.getElementById('desktop-suggestion-text');
-  const progressEl = document.getElementById('desktop-tip-progress');
-  const dismissBtn = document.getElementById('btn-dismiss-desktop-tip');
+/**
+ * Creates an animated rotating notification ticker with hover pause and dismiss support.
+ */
+function createHudNoticeTicker({
+  bannerId,
+  textId,
+  progressId,
+  dismissBtnId,
+  items,
+  getText,
+  intervalMs = HUD_TICKER_INTERVAL_MS,
+  initialDelayMs = 0,
+  onSelect
+}) {
+  const banner = document.getElementById(bannerId);
+  const textEl = document.getElementById(textId);
+  const progressEl = document.getElementById(progressId);
+  const dismissBtn = document.getElementById(dismissBtnId);
 
-  if (!banner || !textEl) return;
+  if (!banner || !textEl || !items.length) return null;
 
+  let index = 0;
   let isDismissed = false;
   let isPaused = false;
   let cycleStartedAt = 0;
-  let remainingMs = DESKTOP_SUGGESTION_INTERVAL_MS;
+  let remainingMs = intervalMs;
+  let timerId = null;
+  let swapTimerId = null;
+  let updateAnimTimerId = null;
 
-  const restartProgressBar = () => {
+  const restartProgressBar = (durationMs = intervalMs) => {
     if (!progressEl) return;
+    if (progressEl.style?.setProperty) {
+      progressEl.style.setProperty('--ticker-duration', `${durationMs}ms`);
+    }
     progressEl.classList.remove('animating');
-    // Force reflow so the 5-second CSS progress animation restarts cleanly each cycle
     void progressEl.offsetWidth;
     progressEl.classList.add('animating');
   };
 
-  const scheduleNextRotation = (delayMs) => {
-    if (desktopSuggestionTimer) {
-      clearTimeout(desktopSuggestionTimer);
-      desktopSuggestionTimer = null;
+  const renderCurrent = (animate = false) => {
+    const item = items[index];
+    textEl.textContent = getText ? getText(item) : String(item);
+    if (animate) {
+      textEl.classList.remove('just-updated');
+      void textEl.offsetWidth;
+      textEl.classList.add('just-updated');
+      if (updateAnimTimerId) clearTimeout(updateAnimTimerId);
+      updateAnimTimerId = setTimeout(() => {
+        textEl.classList.remove('just-updated');
+      }, 400);
+    }
+  };
+
+  const advance = () => {
+    if (isDismissed || isPaused) return;
+    textEl.classList.add('is-changing');
+    if (swapTimerId) clearTimeout(swapTimerId);
+
+    swapTimerId = setTimeout(() => {
+      swapTimerId = null;
+      index = (index + 1) % items.length;
+      textEl.classList.remove('is-changing');
+      renderCurrent(true);
+      restartProgressBar();
+      remainingMs = intervalMs;
+      scheduleNext(intervalMs);
+    }, 240);
+  };
+
+  const scheduleNext = (delayMs) => {
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = null;
     }
     if (isDismissed || isPaused) return;
     remainingMs = delayMs;
     cycleStartedAt = performance.now();
-    desktopSuggestionTimer = setTimeout(advanceSuggestion, delayMs);
-  };
-
-  const advanceSuggestion = () => {
-    if (isDismissed || isPaused) return;
-    textEl.classList.add('is-changing');
-    if (desktopSuggestionSwapTimer) clearTimeout(desktopSuggestionSwapTimer);
-
-    desktopSuggestionSwapTimer = setTimeout(() => {
-      desktopSuggestionSwapTimer = null;
-      desktopSuggestionIndex = (desktopSuggestionIndex + 1) % DESKTOP_SUGGESTIONS.length;
-      textEl.textContent = DESKTOP_SUGGESTIONS[desktopSuggestionIndex];
-      textEl.classList.remove('is-changing');
-      restartProgressBar();
-      remainingMs = DESKTOP_SUGGESTION_INTERVAL_MS;
-      scheduleNextRotation(DESKTOP_SUGGESTION_INTERVAL_MS);
-    }, 220);
+    timerId = setTimeout(advance, delayMs);
   };
 
   banner.addEventListener('mouseenter', () => {
@@ -1409,9 +1448,9 @@ function initDesktopSuggestionTicker() {
     banner.classList.add('paused');
     const elapsed = performance.now() - cycleStartedAt;
     remainingMs = Math.max(400, remainingMs - elapsed);
-    if (desktopSuggestionTimer) {
-      clearTimeout(desktopSuggestionTimer);
-      desktopSuggestionTimer = null;
+    if (timerId) {
+      clearTimeout(timerId);
+      timerId = null;
     }
   });
 
@@ -1419,35 +1458,73 @@ function initDesktopSuggestionTicker() {
     if (isDismissed || !isPaused) return;
     isPaused = false;
     banner.classList.remove('paused');
-    scheduleNextRotation(remainingMs);
+    scheduleNext(remainingMs);
   });
 
   if (dismissBtn) {
-    dismissBtn.addEventListener('click', () => {
+    dismissBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       isDismissed = true;
-      if (desktopSuggestionTimer) {
-        clearTimeout(desktopSuggestionTimer);
-        desktopSuggestionTimer = null;
-      }
-      if (desktopSuggestionSwapTimer) {
-        clearTimeout(desktopSuggestionSwapTimer);
-        desktopSuggestionSwapTimer = null;
-      }
+      if (timerId) clearTimeout(timerId);
+      if (swapTimerId) clearTimeout(swapTimerId);
+      if (updateAnimTimerId) clearTimeout(updateAnimTimerId);
+      timerId = null;
+      swapTimerId = null;
       banner.classList.add('hidden');
-      if (container) container.classList.remove('has-desktop-suggestion');
     });
   }
 
-  textEl.textContent = DESKTOP_SUGGESTIONS[desktopSuggestionIndex];
-  restartProgressBar();
-  scheduleNextRotation(DESKTOP_SUGGESTION_INTERVAL_MS);
+  if (onSelect) {
+    textEl.addEventListener('click', () => onSelect(items[index]));
+  }
+
+  renderCurrent(false);
+  const firstCycleMs = Math.max(1000, intervalMs + initialDelayMs);
+  restartProgressBar(firstCycleMs);
+  // Support optional initial stagger so stacked notifications alternate smoothly
+  scheduleNext(firstCycleMs);
+
+  return {
+    getCurrent: () => items[index]
+  };
+}
+
+function initHudNotifications() {
+  createHudNoticeTicker({
+    bannerId: 'desktop-suggestion-banner',
+    textId: 'desktop-suggestion-text',
+    progressId: 'desktop-tip-progress',
+    dismissBtnId: 'btn-dismiss-desktop-tip',
+    items: DESKTOP_SUGGESTIONS
+  });
+
+  const sampleTicker = createHudNoticeTicker({
+    bannerId: 'sample-prompt-banner',
+    textId: 'sample-prompt-text',
+    progressId: 'sample-tip-progress',
+    dismissBtnId: 'btn-dismiss-sample-tip',
+    items: SAMPLE_PROMPTS,
+    getText: (item) => item.display,
+    initialDelayMs: 2500,
+    onSelect: (item) => {
+      if (item?.query) handleUserQuery(item.query);
+    }
+  });
+
+  const tryBtn = document.getElementById('btn-try-sample-prompt');
+  if (tryBtn && sampleTicker) {
+    tryBtn.addEventListener('click', () => {
+      const current = sampleTicker.getCurrent();
+      if (current?.query) handleUserQuery(current.query);
+    });
+  }
 }
 
 // ============================================================================
 // UI Handlers & Session Log
 // ============================================================================
 function setupUI() {
-  initDesktopSuggestionTicker();
+  initHudNotifications();
   const btnMic = document.getElementById('btn-mic');
   if (btnMic) btnMic.addEventListener('click', toggleListening);
 
@@ -1470,14 +1547,6 @@ function setupUI() {
     });
   }
 
-  // Quick-prompt demo chips
-  document.querySelectorAll('.quick-chip').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      const q = chip.getAttribute('data-query');
-      if (q) handleUserQuery(q);
-    });
-  });
-
   const langBtns = document.querySelectorAll('.lang-btn');
   langBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1492,9 +1561,9 @@ function setupUI() {
   const emotionBtns = document.querySelectorAll('.btn-emotion');
   emotionBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      emotionBtns.forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      setEmotion(btn.getAttribute('data-emotion'));
+      const emo = btn.getAttribute('data-emotion');
+      emotionBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-emotion') === emo));
+      setEmotion(emo);
     });
   });
 
@@ -1516,22 +1585,60 @@ function setupUI() {
     clearBtn.addEventListener('click', () => {
       const terminal = document.getElementById('session-log');
       if (terminal) {
-        terminal.innerHTML = '<div class="log-entry system-entry"><span class="log-prefix">&gt;</span> LOG CLEARED. AWAITING INTERACTION...</div>';
+        terminal.innerHTML = '';
+        addSessionLog('system', 'BUFFER FLUSHED :: TERMINAL READY FOR INPUT');
       }
     });
   }
 
-  const btnMobileHud = document.getElementById('btn-mobile-hud');
+  const btnHudMenu = document.getElementById('btn-mobile-hud');
+  const expressionsPopover = document.getElementById('expressions-popover');
+  const closeExpressionsBtn = document.getElementById('btn-close-expressions');
   const sidebar = document.getElementById('app-sidebar');
   const backdrop = document.getElementById('sidebar-backdrop');
   const sidebarClose = document.getElementById('sidebar-close-btn');
 
-  if (btnMobileHud && sidebar && backdrop) {
-    btnMobileHud.addEventListener('click', () => {
-      sidebar.classList.add('open');
-      backdrop.classList.add('active');
-    });
+  const isPortraitMobileViewport = () => (
+    window.innerWidth <= 768 && !(window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches)
+  );
 
+  const setExpressionsOpen = (open) => {
+    if (!expressionsPopover || !btnHudMenu) return;
+    expressionsPopover.classList.toggle('open', open);
+    btnHudMenu.classList.toggle('active', open);
+    btnHudMenu.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+
+  if (btnHudMenu) {
+    btnHudMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isPortraitMobileViewport() && sidebar && backdrop) {
+        const willOpen = !sidebar.classList.contains('open');
+        sidebar.classList.toggle('open', willOpen);
+        backdrop.classList.toggle('active', willOpen);
+      } else if (expressionsPopover) {
+        setExpressionsOpen(!expressionsPopover.classList.contains('open'));
+      }
+    });
+  }
+
+  if (closeExpressionsBtn) {
+    closeExpressionsBtn.addEventListener('click', () => setExpressionsOpen(false));
+  }
+
+  document.addEventListener('click', (e) => {
+    if (expressionsPopover?.classList.contains('open')
+      && !expressionsPopover.contains(e.target)
+      && !btnHudMenu?.contains(e.target)) {
+      setExpressionsOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setExpressionsOpen(false);
+  });
+
+  if (sidebar && backdrop) {
     const closeDrawer = () => {
       sidebar.classList.remove('open');
       backdrop.classList.remove('active');
@@ -1666,14 +1773,29 @@ function addSessionLog(who, text) {
   const entry = document.createElement('div');
   entry.className = who === 'system' ? 'log-entry system-entry' : `log-entry ${who}`;
 
-  const prefixSpan = document.createElement('span');
-  prefixSpan.className = 'log-prefix';
-  const prefix = who === 'user' ? 'YOU' : who === 'friday' ? 'FRIDAY' : 'SYSTEM';
-  prefixSpan.textContent = `> [${time}] ${prefix}: `;
+  const timeSpan = document.createElement('span');
+  timeSpan.className = 'log-time';
+  timeSpan.textContent = `[${time}] `;
 
-  const textNode = document.createTextNode(text || '');
-  entry.appendChild(prefixSpan);
-  entry.appendChild(textNode);
+  const tagSpan = document.createElement('span');
+  if (who === 'user') {
+    tagSpan.className = 'log-tag user-tag';
+    tagSpan.textContent = 'root@user:~$ ';
+  } else if (who === 'friday') {
+    tagSpan.className = 'log-tag friday-tag';
+    tagSpan.textContent = '[FRIDAY::AI] ';
+  } else {
+    tagSpan.className = 'log-tag sys';
+    tagSpan.textContent = '[SYS::CORE] ';
+  }
+
+  const msgSpan = document.createElement('span');
+  msgSpan.className = 'log-msg';
+  msgSpan.textContent = text || '';
+
+  entry.appendChild(timeSpan);
+  entry.appendChild(tagSpan);
+  entry.appendChild(msgSpan);
 
   terminal.appendChild(entry);
   terminal.scrollTop = terminal.scrollHeight;
