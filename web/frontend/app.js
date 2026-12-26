@@ -109,6 +109,20 @@ let audioTimeDomainData = null;
 let latestPdfData = null;
 let latestCodeData = null;
 
+// 5-Second Rotating Desktop Edition Suggestions
+const DESKTOP_SUGGESTION_INTERVAL_MS = 5000;
+const DESKTOP_SUGGESTIONS = [
+  'Try Desktop Edition for automatic WhatsApp messages & calls!',
+  'Switch to Desktop v2.9 to open & close Windows apps hands-free.',
+  'Unlock voice Alarms, System Volume, Wi-Fi & Screenshots on Desktop!',
+  'Get local Screen Vision AI & Desktop Code PDFs in Desktop Edition.',
+  'Enjoy the "Hello Friday" wake word & PIN lock — try Desktop v2.9!',
+  'Access full OS features in EN, TE & HI with Friday Desktop on GitHub!'
+];
+let desktopSuggestionTimer = null;
+let desktopSuggestionSwapTimer = null;
+let desktopSuggestionIndex = 0;
+
 // Track tabs explicitly opened by Friday so only those can be closed safely
 let openedTabs = [];
 let contactSaveMode = false;
@@ -1340,10 +1354,100 @@ function handleUserQuery(text) {
   }
 }
 
+function initDesktopSuggestionTicker() {
+  const container = document.getElementById('canvas-container');
+  const banner = document.getElementById('desktop-suggestion-banner');
+  const textEl = document.getElementById('desktop-suggestion-text');
+  const progressEl = document.getElementById('desktop-tip-progress');
+  const dismissBtn = document.getElementById('btn-dismiss-desktop-tip');
+
+  if (!banner || !textEl) return;
+
+  let isDismissed = false;
+  let isPaused = false;
+  let cycleStartedAt = 0;
+  let remainingMs = DESKTOP_SUGGESTION_INTERVAL_MS;
+
+  const restartProgressBar = () => {
+    if (!progressEl) return;
+    progressEl.classList.remove('animating');
+    // Force reflow so the 5-second CSS progress animation restarts cleanly each cycle
+    void progressEl.offsetWidth;
+    progressEl.classList.add('animating');
+  };
+
+  const scheduleNextRotation = (delayMs) => {
+    if (desktopSuggestionTimer) {
+      clearTimeout(desktopSuggestionTimer);
+      desktopSuggestionTimer = null;
+    }
+    if (isDismissed || isPaused) return;
+    remainingMs = delayMs;
+    cycleStartedAt = performance.now();
+    desktopSuggestionTimer = setTimeout(advanceSuggestion, delayMs);
+  };
+
+  const advanceSuggestion = () => {
+    if (isDismissed || isPaused) return;
+    textEl.classList.add('is-changing');
+    if (desktopSuggestionSwapTimer) clearTimeout(desktopSuggestionSwapTimer);
+
+    desktopSuggestionSwapTimer = setTimeout(() => {
+      desktopSuggestionSwapTimer = null;
+      desktopSuggestionIndex = (desktopSuggestionIndex + 1) % DESKTOP_SUGGESTIONS.length;
+      textEl.textContent = DESKTOP_SUGGESTIONS[desktopSuggestionIndex];
+      textEl.classList.remove('is-changing');
+      restartProgressBar();
+      remainingMs = DESKTOP_SUGGESTION_INTERVAL_MS;
+      scheduleNextRotation(DESKTOP_SUGGESTION_INTERVAL_MS);
+    }, 220);
+  };
+
+  banner.addEventListener('mouseenter', () => {
+    if (isDismissed || isPaused) return;
+    isPaused = true;
+    banner.classList.add('paused');
+    const elapsed = performance.now() - cycleStartedAt;
+    remainingMs = Math.max(400, remainingMs - elapsed);
+    if (desktopSuggestionTimer) {
+      clearTimeout(desktopSuggestionTimer);
+      desktopSuggestionTimer = null;
+    }
+  });
+
+  banner.addEventListener('mouseleave', () => {
+    if (isDismissed || !isPaused) return;
+    isPaused = false;
+    banner.classList.remove('paused');
+    scheduleNextRotation(remainingMs);
+  });
+
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', () => {
+      isDismissed = true;
+      if (desktopSuggestionTimer) {
+        clearTimeout(desktopSuggestionTimer);
+        desktopSuggestionTimer = null;
+      }
+      if (desktopSuggestionSwapTimer) {
+        clearTimeout(desktopSuggestionSwapTimer);
+        desktopSuggestionSwapTimer = null;
+      }
+      banner.classList.add('hidden');
+      if (container) container.classList.remove('has-desktop-suggestion');
+    });
+  }
+
+  textEl.textContent = DESKTOP_SUGGESTIONS[desktopSuggestionIndex];
+  restartProgressBar();
+  scheduleNextRotation(DESKTOP_SUGGESTION_INTERVAL_MS);
+}
+
 // ============================================================================
 // UI Handlers & Session Log
 // ============================================================================
 function setupUI() {
+  initDesktopSuggestionTicker();
   const btnMic = document.getElementById('btn-mic');
   if (btnMic) btnMic.addEventListener('click', toggleListening);
 

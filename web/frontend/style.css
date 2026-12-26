@@ -252,6 +252,132 @@ html, body {
   max-width: 720px;
 }
 
+/* 5-Second Rotating Desktop Edition Suggestion Banner */
+.desktop-suggestion-banner {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.88), rgba(6, 24, 44, 0.86));
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(0, 229, 255, 0.32);
+  border-radius: 14px;
+  padding: 8px 12px 10px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.42), 0 0 18px rgba(0, 229, 255, 0.08);
+  overflow: hidden;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.desktop-suggestion-banner.hidden {
+  display: none;
+}
+
+.desktop-tip-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+
+.desktop-tip-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  font-family: var(--font-brand);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.9px;
+  color: var(--cyan);
+  background: rgba(0, 229, 255, 0.14);
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  border-radius: 99px;
+  padding: 3px 9px;
+}
+
+.desktop-suggestion-text {
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-main);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  min-width: 0;
+}
+
+.desktop-suggestion-text.is-changing {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.desktop-tip-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.desktop-tip-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(67, 233, 123, 0.15);
+  border: 1px solid rgba(67, 233, 123, 0.4);
+  color: var(--green);
+  text-decoration: none;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 99px;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.desktop-tip-cta:hover {
+  background: var(--green);
+  color: #050a12;
+}
+
+.desktop-tip-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.desktop-tip-close:hover {
+  color: var(--text-main);
+}
+
+.desktop-tip-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  opacity: 0.85;
+}
+
+.desktop-tip-progress.animating {
+  animation: desktopTipProgress 5s linear forwards;
+}
+
+.desktop-suggestion-banner.paused .desktop-tip-progress.animating {
+  animation-play-state: paused;
+}
+
+@keyframes desktopTipProgress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
 .quick-prompts {
   display: flex;
   align-items: center;
@@ -438,7 +564,11 @@ html, body {
   z-index: 45;
   text-align: center;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-  transition: opacity 0.3s, transform 0.3s;
+  transition: opacity 0.3s, transform 0.3s, bottom 0.25s ease;
+}
+
+#canvas-container.has-desktop-suggestion .speech-overlay {
+  bottom: 184px;
 }
 
 .speech-overlay.hidden {
@@ -1057,6 +1187,22 @@ html, body {
     bottom: 118px;
     padding: 10px 16px;
   }
+  #canvas-container.has-desktop-suggestion .speech-overlay {
+    bottom: 170px;
+  }
+  .desktop-suggestion-banner {
+    padding: 6px 10px 8px;
+    gap: 8px;
+  }
+  .desktop-suggestion-text {
+    font-size: 0.7rem;
+  }
+  .desktop-tip-badge span {
+    display: none;
+  }
+  .desktop-tip-badge {
+    padding: 4px 7px;
+  }
   #speech-text {
     font-size: 0.84rem;
   }
@@ -1105,6 +1251,12 @@ html, body {
 
 /* SMALL PHONES (<= 480px) */
 @media (max-width: 480px) {
+  .desktop-cta-label {
+    display: none;
+  }
+  .desktop-tip-cta {
+    padding: 5px 8px;
+  }
   #friday-brand span#friday-name {
     font-size: 0.85rem;
     letter-spacing: 1px;
@@ -1445,6 +1597,33 @@ html, body {
     bottom: 96px;
     padding: 8px 14px;
     max-width: 440px;
+  }
+
+  #canvas-container.has-desktop-suggestion .speech-overlay {
+    bottom: 132px;
+  }
+
+  .desktop-suggestion-banner {
+    padding: 4px 10px 6px;
+    border-radius: 10px;
+    gap: 8px;
+  }
+
+  .desktop-suggestion-text {
+    font-size: 0.67rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .desktop-tip-badge {
+    font-size: 0.54rem;
+    padding: 2px 7px;
+  }
+
+  .desktop-tip-cta {
+    font-size: 0.64rem;
+    padding: 3px 8px;
   }
 
   #speech-text {

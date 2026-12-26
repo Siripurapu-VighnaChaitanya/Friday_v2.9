@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   
-  <link rel="stylesheet" href="style.css?v=2.9.2">
+  <link rel="stylesheet" href="style.css?v=2.9.3">
   
   <!-- Three.js CDN Setup -->
   <script type="importmap">
@@ -71,7 +71,7 @@
   <main class="app-container">
     
     <!-- 3D Canvas -->
-    <div id="canvas-container">
+    <div id="canvas-container" class="has-desktop-suggestion">
       <canvas id="avatar-canvas"></canvas>
       
       <!-- TOP BAR -->
@@ -165,6 +165,27 @@
 
       <!-- Bottom Quick-Prompt Chips + Interaction Bar -->
       <div id="bottom-dock">
+        <!-- 5-Second Rotating Desktop Edition Suggestion Banner -->
+        <div id="desktop-suggestion-banner" class="desktop-suggestion-banner" role="region" aria-label="Desktop version suggestions" aria-live="polite">
+          <div class="desktop-tip-left">
+            <span class="desktop-tip-badge">
+              <i class="fa-solid fa-desktop"></i>
+              <span>DESKTOP</span>
+            </span>
+            <p id="desktop-suggestion-text" class="desktop-suggestion-text">
+              Try Desktop Edition for automatic WhatsApp messages &amp; calls!
+            </p>
+          </div>
+          <div class="desktop-tip-actions">
+            <a id="desktop-suggestion-link" class="desktop-tip-cta" href="https://github.com/Siripurapu-VighnaChaitanya/Friday_v2.9" target="_blank" rel="noopener noreferrer" title="Try Friday Desktop Edition on GitHub">
+              <span class="desktop-cta-label">Try Desktop</span>
+              <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </a>
+            <button id="btn-dismiss-desktop-tip" type="button" class="desktop-tip-close" title="Hide suggestion" aria-label="Hide desktop suggestion">&times;</button>
+          </div>
+          <div id="desktop-tip-progress" class="desktop-tip-progress"></div>
+        </div>
+
         <div id="quick-prompts" class="quick-prompts" aria-label="Quick demo prompts">
           <button type="button" class="quick-chip" data-query="Explain how Friday v2.9 works">
             <i class="fa-solid fa-microchip"></i> About Friday
@@ -332,6 +353,6 @@
   <!-- Scripts -->
   <script src="assets/facecap_data.js"></script>
   <script src="particle_engine.js"></script>
-  <script type="module" src="app.js?v=2.9.7"></script>
+  <script type="module" src="app.js?v=2.9.8"></script>
 </body>
 </html>
